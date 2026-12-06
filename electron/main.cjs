@@ -570,7 +570,7 @@ ipcMain.handle("update-set-enabled", (_event, on) => {
   else setUpdateState(updateState.status === "downloaded" ? updateState : { status: "disabled" });
 });
 ipcMain.handle("update-install", () => {
-  if (updateState.status === "downloaded" && autoUpdater) autoUpdater.quitAndInstall();
+  if (updateState.status === "downloaded" && autoUpdater) autoUpdater.quitAndInstall(true, true); // still installieren, danach automatisch neu starten
 });
 
 // ---------- Absturz-/Standby-Wiederherstellung ----------

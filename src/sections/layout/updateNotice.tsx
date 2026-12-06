@@ -1,5 +1,5 @@
 import { UpdateState, getDesktopBridge } from "@/lib/desktop";
-import { Alert, Button, Snackbar } from "@mui/material";
+import { Alert, Button, LinearProgress, Snackbar } from "@mui/material";
 import { useEffect, useState } from "react";
 
 /** Update-Status aus dem Hauptprozess (undefined im Browser) */
@@ -17,35 +17,55 @@ export function useUpdateState(): UpdateState | undefined {
   return state;
 }
 
-/** "Restart to update", sobald ein Update im Hintergrund fertig geladen ist */
+/** Meldet ein neues Update schon beim Herunterladen, danach "Restart to update" */
 export default function UpdateNotice() {
   const state = useUpdateState();
+  // pro Version und Phase wegklickbar
   const [dismissed, setDismissed] = useState<string>();
-  const ready =
-    state?.status === "downloaded" && dismissed !== state.newVersion;
+  const key = `${state?.status}:${state?.newVersion}`;
+  const downloading = state?.status === "downloading";
+  const ready = state?.status === "downloaded";
+  const open = (downloading || ready) && dismissed !== key;
 
   return (
     <Snackbar
-      open={ready}
+      open={open}
       anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
     >
       <Alert
-        severity="success"
+        severity={ready ? "success" : "info"}
         variant="filled"
-        onClose={() => setDismissed(state?.newVersion)}
+        onClose={() => setDismissed(key)}
         action={
-          <Button
-            color="inherit"
-            variant="outlined"
-            size="small"
-            onClick={() => getDesktopBridge()?.updates?.install()}
-          >
-            Restart to update
-          </Button>
+          ready ? (
+            <Button
+              color="inherit"
+              variant="outlined"
+              size="small"
+              onClick={() => getDesktopBridge()?.updates?.install()}
+            >
+              Restart to update
+            </Button>
+          ) : undefined
         }
+        sx={{ minWidth: 320 }}
       >
-        Chess Analyzer {state?.newVersion} is ready. Restart to install it, or
-        it installs when you quit.
+        {ready ? (
+          <>
+            Chess Analyzer {state?.newVersion} is ready. Restart to install it,
+            or it installs when you quit.
+          </>
+        ) : (
+          <>
+            {`Downloading Chess Analyzer ${state?.newVersion ?? "update"} (${state?.percent ?? 0}%). You can keep using the app.`}
+            <LinearProgress
+              variant="determinate"
+              color="inherit"
+              value={state?.percent ?? 0}
+              sx={{ mt: 1, borderRadius: 1 }}
+            />
+          </>
+        )}
       </Alert>
     </Snackbar>
   );
