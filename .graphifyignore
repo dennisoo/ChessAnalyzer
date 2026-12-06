@@ -1,0 +1,10 @@
+# graphify: nur Quellcode indexieren
+public/
+engines-native/
+assets/
+build-resources/
+out/
+dist-desktop/
+.next/
+graphify-out/
+package-lock.json

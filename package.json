@@ -1,0 +1,109 @@
+{
+  "name": "chess-analyzer",
+  "version": "1.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "Chess Analyzer - desktop chess analysis and training with Stockfish (based on Chesskit)",
+  "author": "Chess Analyzer",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint --ext .ts,.tsx src/ && tsc --noEmit",
+    "desktop": "electron .",
+    "desktop:dev": "node scripts/dev-desktop.cjs",
+    "desktop:build": "next build && electron-builder --win --publish never",
+    "postinstall": "node scripts/patch-react-chessboard.cjs"
+  },
+  "build": {
+    "appId": "io.github.dennisoo.chessanalyzer",
+    "productName": "Chess Analyzer",
+    "directories": {
+      "output": "dist-desktop"
+    },
+    "files": [
+      "electron/**/*",
+      "out/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "engines-native",
+        "to": "engines-native",
+        "filter": [
+          "stockfish.exe",
+          "Copying.txt"
+        ]
+      }
+    ],
+    "protocols": [
+      {
+        "name": "Chess Analyzer",
+        "schemes": [
+          "chesskit"
+        ]
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build-resources/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "artifactName": "Chess-Analyzer-Setup-${version}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "dennisoo",
+        "repo": "ChessAnalyzer",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.0",
+    "@fontsource/roboto": "^5.1.0",
+    "@iconify/react": "^5.1.0",
+    "@mui/material": "^6.3.0",
+    "@mui/x-data-grid": "^7.23.5",
+    "@tanstack/eslint-plugin-query": "^5.74.7",
+    "@tanstack/react-query": "^5.75.5",
+    "@types/node": "^22.10.2",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@types/tinycolor2": "^1.4.6",
+    "@typescript-eslint/eslint-plugin": "^8.18.2",
+    "@typescript-eslint/parser": "^8.18.2",
+    "babel-plugin-react-compiler": "^1.0.0",
+    "chess.js": "^1.2.0",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "eslint": "^8.57.1",
+    "eslint-config-next": "^15.1.3",
+    "eslint-config-prettier": "^8.10.0",
+    "eslint-plugin-deprecation": "^3.0.0",
+    "eslint-plugin-import": "^2.31.0",
+    "eslint-plugin-prettier": "^5.2.1",
+    "idb": "^8.0.1",
+    "jotai": "^2.11.0",
+    "next": "16.2.3",
+    "react": "19.2.5",
+    "react-chessboard": "^4.7.3",
+    "react-dom": "19.2.5",
+    "recharts": "^2.15.0",
+    "tinycolor2": "^1.6.0",
+    "typescript": "^5.7.2"
+  },
+  "homepage": "https://github.com/dennisoo/ChessAnalyzer",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dennisoo/ChessAnalyzer.git"
+  }
+}

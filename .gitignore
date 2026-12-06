@@ -1,0 +1,37 @@
+# dependencies
+node_modules
+
+# next.js
+.next/
+out/
+next-env.d.ts
+
+# misc
+.DS_Store
+*.pem
+
+# env files
+.env*.local
+.env
+
+# ts build
+tsconfig.tsbuildinfo
+
+/dist-desktop
+
+# Asset packs (private third-party assets, never commit) – only the guide is versioned
+/asset-packs/*
+!/asset-packs/README.md
+
+# graphify cache (generated)
+/graphify-out
+
+
+# Folder coaches (private images, never commit) – only the guide is versioned
+/coaches/*
+!/coaches/README.md
+
+# Local tool caches
+/.impeccable/
+scripts/.popularity-cache.json
+scripts/.popularity-club-cache.json
