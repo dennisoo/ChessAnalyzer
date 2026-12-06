@@ -3,6 +3,7 @@ import {
   engineMultiPvAtom,
   engineNameAtom,
   engineWorkersNbAtom,
+  resolveWorkersNb,
   evaluationProgressAtom,
   gameAtom,
   gameEvalAtom,
@@ -77,7 +78,7 @@ export default function AnalyzeButton() {
           ? "lichess"
           : "chesscom",
       },
-      workersNb: engineWorkersNb,
+      workersNb: resolveWorkersNb(engineWorkersNb),
     });
     } catch {
       // Engine wurde beendet (Seitenwechsel) – Analyse verwerfen

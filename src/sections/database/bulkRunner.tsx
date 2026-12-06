@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 import { atom, useAtom, useAtomValue, useSetAtom, useStore } from "jotai";
 import { useGameDatabase, getGameDb } from "@/hooks/useGameDatabase";
 import { StockfishNative } from "@/lib/engine/stockfishNative";
-import { engineMultiPvAtom, engineNameAtom, engineWorkersNbAtom } from "@/sections/analysis/states";
+import { engineMultiPvAtom, engineNameAtom, engineWorkersNbAtom, resolveWorkersNb } from "@/sections/analysis/states";
 import { mainAccountAtom, ownAccounts, ownColor } from "@/sections/mainAccount/states";
 import {
   CURRENT_EVAL_VERSION,
@@ -156,7 +156,7 @@ export default function BulkRunner() {
     const engineName = store.get(engineNameAtom);
     if (!mainAccount || !engineName || !StockfishNative.isSupported()) return;
     const multiPv = store.get(engineMultiPvAtom);
-    const workersNb = store.get(engineWorkersNbAtom);
+    const workersNb = resolveWorkersNb(store.get(engineWorkersNbAtom));
     const { depth, criticalDepth, skipDone } = req;
     const accounts = ownAccounts(mainAccount);
 

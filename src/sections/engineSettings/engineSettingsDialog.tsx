@@ -1,4 +1,3 @@
-import Slider from "@/components/slider";
 import { EngineName } from "@/types/enums";
 import {
   Button,
@@ -7,7 +6,6 @@ import {
   DialogContent,
   DialogActions,
   Typography,
-  Grid2 as Grid,
   Box,
   Stack,
   ButtonBase,
@@ -17,7 +15,6 @@ import {
   engineNameAtom,
   engineDepthAtom,
   engineMultiPvAtom,
-  engineWorkersNbAtom,
 } from "../analysis/states";
 import ArrowOptions from "./arrowOptions";
 import CoachOptions from "./coachOptions";
@@ -33,7 +30,8 @@ import {
   PIECE_SETS,
   getPieceImageUrl,
 } from "@/constants";
-import { getRecommendedWorkersNb } from "@/lib/engine/worker";
+import EngineOptions from "./engineOptions";
+import RestoreDefaults from "./restoreDefaults";
 import DebugTestOnboarding from "../onboarding/debugTestButton"; // DEBUG: test onboarding
 import ExportFeaturesButton from "../home/weaknesses/exportFeaturesButton";
 import ReviewModePicker from "./reviewModePicker";
@@ -95,7 +93,6 @@ export default function EngineSettingsDialog({ open, onClose }: Props) {
   const [themeName, setThemeName] = useAtom(appThemeAtom);
   const boardPreview = BOARD_COLORS[boardColor] ?? BOARD_COLORS.green;
   const [pieceSet, setPieceSet] = useAtom(pieceSetAtom);
-  const [engineWorkersNb, setEngineWorkersNb] = useAtom(engineWorkersNbAtom);
 
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -223,31 +220,7 @@ export default function EngineSettingsDialog({ open, onClose }: Props) {
           </Typography>
           <Typography fontWeight={700}>Game analysis depth</Typography>
           <ReviewModePicker />
-          <Grid container justifyContent="center" alignItems="center" spacing={3}>
-            <Slider label="Live analysis depth" value={depth} setValue={setDepth} min={10} max={30} marksFilter={2} />
-            <Slider label="Number of lines" value={multiPv} setValue={setMultiPv} min={2} max={6} marksFilter={1} size={6} />
-            <Grid container justifyContent="center" alignItems="center" size={{ xs: 12, md: 11 }}>
-              <Slider
-                label="Number of threads"
-                value={engineWorkersNb}
-                setValue={setEngineWorkersNb}
-                min={1}
-                max={12}
-                marksFilter={1}
-                infoContent={
-                  <>
-                    More threads means faster analysis, but only if your device
-                    can handle them, otherwise it may have the opposite effect.
-                    The estimated optimal value for your device is{" "}
-                    {getRecommendedWorkersNb()}. Due to privacy restrictions in
-                    some browsers, this value might be underestimated. Don't
-                    hesitate to try different values to find the best one for your
-                    device.
-                  </>
-                }
-              />
-            </Grid>
-          </Grid>
+          <EngineOptions depth={depth} setDepth={setDepth} multiPv={multiPv} setMultiPv={setMultiPv} />
         </Section>
 
         <AssetPackOptions />
@@ -263,6 +236,7 @@ export default function EngineSettingsDialog({ open, onClose }: Props) {
         </Box>
         {process.env.NODE_ENV !== "production" && <DebugTestOnboarding onStart={onClose} />}{/* DEBUG: test onboarding, dev builds only */}
         <ExportFeaturesButton />
+        <RestoreDefaults />
         <Box
           sx={{
             mt: 4,

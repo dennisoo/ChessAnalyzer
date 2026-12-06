@@ -8,7 +8,10 @@ export function useUpdateState(): UpdateState | undefined {
   const [state, setState] = useState<UpdateState>();
   useEffect(() => {
     if (!updates) return;
-    updates.state().then(setState).catch(() => undefined);
+    updates
+      .state()
+      .then(setState)
+      .catch(() => undefined);
     return updates.onState(setState);
   }, [updates]);
   return state;
@@ -18,21 +21,31 @@ export function useUpdateState(): UpdateState | undefined {
 export default function UpdateNotice() {
   const state = useUpdateState();
   const [dismissed, setDismissed] = useState<string>();
-  const ready = state?.status === "downloaded" && dismissed !== state.newVersion;
+  const ready =
+    state?.status === "downloaded" && dismissed !== state.newVersion;
 
   return (
-    <Snackbar open={ready} anchorOrigin={{ vertical: "bottom", horizontal: "right" }}>
+    <Snackbar
+      open={ready}
+      anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+    >
       <Alert
         severity="success"
         variant="filled"
         onClose={() => setDismissed(state?.newVersion)}
         action={
-          <Button color="inherit" variant="outlined" size="small" onClick={() => getDesktopBridge()?.updates?.install()}>
+          <Button
+            color="inherit"
+            variant="outlined"
+            size="small"
+            onClick={() => getDesktopBridge()?.updates?.install()}
+          >
             Restart to update
           </Button>
         }
       >
-        Chess Analyzer {state?.newVersion} is ready. Restart to install it, or it installs when you quit.
+        Chess Analyzer {state?.newVersion} is ready. Restart to install it, or
+        it installs when you quit.
       </Alert>
     </Snackbar>
   );

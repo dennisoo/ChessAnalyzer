@@ -1,6 +1,13 @@
 import { UpdateState, getDesktopBridge } from "@/lib/desktop";
 import { useUpdateState } from "../layout/updateNotice";
-import { Button, FormControlLabel, Link, Stack, Switch, Typography } from "@mui/material";
+import {
+  Button,
+  FormControlLabel,
+  Link,
+  Stack,
+  Switch,
+  Typography,
+} from "@mui/material";
 
 const SOURCE_URL = "https://github.com/dennisoo/ChessAnalyzer";
 
@@ -36,7 +43,13 @@ export default function UpdateOptions() {
     <Stack gap={1.5}>
       {updates && state && (
         <>
-          <Stack direction="row" alignItems="center" justifyContent="space-between" gap={2} flexWrap="wrap">
+          <Stack
+            direction="row"
+            alignItems="center"
+            justifyContent="space-between"
+            gap={2}
+            flexWrap="wrap"
+          >
             <FormControlLabel
               control={
                 <Switch
@@ -55,7 +68,9 @@ export default function UpdateOptions() {
               <Button
                 variant="outlined"
                 color="inherit"
-                disabled={["dev", "checking", "downloading"].includes(state.status)}
+                disabled={["dev", "checking", "downloading"].includes(
+                  state.status
+                )}
                 onClick={() => updates.check()}
               >
                 Check now
@@ -69,14 +84,19 @@ export default function UpdateOptions() {
       )}
       <Typography variant="body2">
         Chess Analyzer is free software under the GNU AGPL v3, based on{" "}
-        <Link href="https://github.com/GuillaumeSD/Chesskit" target="_blank" rel="noopener noreferrer">
+        <Link
+          href="https://github.com/GuillaumeSD/Chesskit"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
           Chesskit
         </Link>{" "}
         by GuillaumeSD. Source code, license and asset credits:{" "}
         <Link href={SOURCE_URL} target="_blank" rel="noopener noreferrer">
           {SOURCE_URL.replace("https://", "")}
         </Link>
-        . Engine: Stockfish 19 (GPLv3). Puzzles: Lichess puzzle database (CC0). Not affiliated with Chess.com or Lichess.
+        . Engine: Stockfish 19 (GPLv3). Puzzles: Lichess puzzle database (CC0).
+        Not affiliated with Chess.com or Lichess.
       </Typography>
     </Stack>
   );

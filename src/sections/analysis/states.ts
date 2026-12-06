@@ -24,10 +24,9 @@ export const showPlayerMoveIconAtom = atom(true);
 export const engineNameAtom = atom<EngineName>(DEFAULT_ENGINE);
 export const engineDepthAtom = atom(14);
 export const engineMultiPvAtom = atom(3);
-export const engineWorkersNbAtom = atomWithStorage(
-  "engineWorkersNb",
-  getRecommendedWorkersNb()
-);
+/** Parallel engine processes for game/bulk analysis; 0 = Auto (a number stored by older versions stays a manual choice) */
+export const engineWorkersNbAtom = atomWithStorage("engineWorkersNb", 0);
+export const resolveWorkersNb = (n: number) => (n > 0 ? n : getRecommendedWorkersNb());
 export const evaluationProgressAtom = atom(0);
 /** Analyse-Kopfzeile: "mit anderer Tiefe neu analysieren" -> AnalyzeButton führt aus */
 export const reanalyzeRequestAtom = atom<AnalysisMode | null>(null);
