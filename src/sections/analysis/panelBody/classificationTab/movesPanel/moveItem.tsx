@@ -1,5 +1,5 @@
 import { MoveClassification } from "@/types/enums";
-import { Grid2 as Grid } from "@mui/material";
+import { Grid2 as Grid, Typography } from "@mui/material";
 import Image from "next/image";
 import { atom, useAtomValue, useStore } from "jotai";
 import { boardAtom, currentPositionAtom, fastSteppingAtom, gameAtom } from "../../../states";
@@ -14,9 +14,12 @@ interface Props {
   moveClassification?: MoveClassification;
   moveIdx: number;
   moveColor: "w" | "b";
+  /** time spent on the move, e.g. "3.4s" */
+  time?: string;
+  width?: string;
 }
 
-function MoveItem({ san, moveClassification, moveIdx, moveColor }: Props) {
+function MoveItem({ san, moveClassification, moveIdx, moveColor, time, width = "5rem" }: Props) {
   const game = useAtomValue(gameAtom);
   const store = useStore(); // board erst beim Klick lesen: sonst rendern alle Zuege bei jedem Schritt neu
   const { goToMove } = useChessActions(boardAtom);
@@ -52,7 +55,7 @@ function MoveItem({ san, moveClassification, moveIdx, moveColor }: Props) {
       justifyContent="center"
       alignItems="center"
       gap={1}
-      width="5rem"
+      width={width}
       wrap="nowrap"
       onClick={handleClick}
       paddingY={0.5}
@@ -88,6 +91,12 @@ function MoveItem({ san, moveClassification, moveIdx, moveColor }: Props) {
         color={moveColor}
         typographyProps={{ fontSize: "0.9rem" }}
       />
+
+      {time && (
+        <Typography component="span" fontSize="0.72rem" sx={{ opacity: 0.6, fontVariantNumeric: "tabular-nums" }}>
+          {time}
+        </Typography>
+      )}
     </Grid>
   );
 }

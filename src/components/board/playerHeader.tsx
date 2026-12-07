@@ -7,6 +7,7 @@ import { PrimitiveAtom, useAtomValue } from "jotai";
 import { Chess } from "chess.js";
 import { useMemo } from "react";
 import ClockBox from "./clockBox";
+import { getClockMs } from "@/lib/moveTimes";
 
 export interface Props {
   player: Player;
@@ -72,10 +73,3 @@ export default function PlayerHeader({ color, player, gameAtom, hideCapturedPiec
     </Grid>
   );
 }
-
-const getClockMs = (comment: string | undefined) => {
-  const match = comment?.match(/\[%clk (\d+):(\d+):(\d+)(?:\.(\d*))?\]/);
-  if (!match) return undefined;
-  const [, h, m, sec, frac] = match;
-  return ((+h * 60 + +m) * 60 + +sec) * 1000 + (frac ? Math.round(parseFloat(`0.${frac}`) * 1000) : 0);
-};

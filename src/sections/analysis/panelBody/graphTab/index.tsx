@@ -56,7 +56,7 @@ export default function GraphTab(props: GridProps) {
     >
       <Box
         height="100%"
-        width={{ xs: "100%", lg: "90%" }}
+        width="100%"
         sx={{
           background: "var(--ca-panel-alt)",
           borderRadius: "15px",

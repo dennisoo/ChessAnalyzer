@@ -3,6 +3,7 @@ import MovesLine from "./movesLine";
 import { useMemo } from "react";
 import { atom, useAtomValue } from "jotai";
 import { boardAtom, gameAtom, gameEvalAtom } from "../../../states";
+import { formatMoveTime, getMoveTimes } from "@/lib/moveTimes";
 
 // Brett-Züge nur, wenn keine Partie geladen ist; sonst rendert die Liste bei jedem Schritt komplett neu
 const boardMovesAtom = atom((get) => (get(gameAtom).history().length ? "" : get(boardAtom).history().join(" ")));
@@ -22,12 +23,14 @@ export default function MovesPanel({ size = 6 }: { size?: number }) {
     // FEN-Start mit Schwarz am Zug: erste Zeile "N... Zug", Weiss-Feld leer
     const fenParts = gameHistory.length ? (game.header().FEN ?? "").split(" ") : [];
     const blackFirst = fenParts[1] === "b";
+    const times = gameHistory.length ? getMoveTimes(game) : [];
     const firstNb = blackFirst ? Number(fenParts[5]) || 1 : 1;
     const entries = history.map((san, i) => ({
       san,
       moveIdx: i + 1,
       moveColor: ((i % 2 === 0) === blackFirst ? "b" : "w") as "w" | "b",
       moveClassification: gameHistory.length ? gameEval?.positions[i + 1]?.moveClassification : undefined,
+      time: times[i] === undefined ? undefined : formatMoveTime(times[i]!),
     }));
     const moves: { moves: (typeof entries[number] | undefined)[]; moveNb: number }[] = [];
     const padded = blackFirst ? [undefined, ...entries] : entries;

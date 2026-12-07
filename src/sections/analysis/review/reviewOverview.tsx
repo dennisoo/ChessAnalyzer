@@ -10,6 +10,7 @@ import { useChessActions } from "@/hooks/useChessActions";
 import { MoveClassification } from "@/types/enums";
 import { CLASSIFICATION_COLORS, CLASSIFICATION_LABELS } from "@/constants";
 import GraphTab from "../panelBody/graphTab";
+import TimeChart, { SectionTitle } from "../panelBody/timeChart";
 import { ELO_SCALE, computeEstimatedElo } from "@/lib/engine/helpers/estimateElo";
 import { Player } from "@/types/game";
 import PlayerAvatar from "@/components/playerAvatar";
@@ -123,8 +124,6 @@ export default function ReviewOverview() {
       >
       <CoachGreeting />
 
-      <GraphTab />
-
       <Box display="grid" gridTemplateColumns={COLUMNS} alignItems="center" rowGap={1.5}>
         <span />
         <PlayerCell player={white} />
@@ -196,6 +195,16 @@ export default function ReviewOverview() {
           </Box>
         </>
       )}
+
+      <Divider />
+
+      {/* Charts below the numbers: evaluation, then time per move */}
+      <Stack gap={0.75}>
+        <SectionTitle>Evaluation</SectionTitle>
+        <GraphTab />
+      </Stack>
+
+      <TimeChart />
 
       </Stack>
 

@@ -1,11 +1,14 @@
 // Electron-Hülle für Chesskit.
 // - Stellt den statischen Next.js-Export (./out) über das interne Protokoll app://chesskit bereit
-// - Registriert chesskit:// bei Windows, damit die Firefox-Extension Partien an die App schicken kann
+// - Registriert chesskit:// bei Windows, damit die Browser-Extension Partien an die App schicken kann
 //   Format: chesskit://analyze?pgn=<urlencoded PGN>&orientation=white|black
+//   Lange Partien: pgnz=<deflate-raw, base64url> statt pgn (Chrome kappt Links über 2048 Zeichen),
+//   sehr lange: clipboard=<SHA-256 der PGN> -> PGN liegt in der Zwischenablage (nur bei passendem Hash gelesen)
 
 const {
   app,
   BrowserWindow,
+  clipboard,
   dialog,
   ipcMain,
   powerMonitor,
@@ -19,6 +22,8 @@ const path = require("node:path");
 const fs = require("node:fs");
 const { pathToFileURL } = require("node:url");
 const { spawn } = require("node:child_process");
+const zlib = require("node:zlib");
+const crypto = require("node:crypto");
 
 const APP_SCHEME = "app";
 const APP_HOST = "chesskit";
@@ -91,10 +96,21 @@ let pendingGame = null;
 const findDeepLink = (argv) =>
   argv.find((arg) => arg.toLowerCase().startsWith(`${DEEP_LINK_SCHEME}://`));
 
-const parseDeepLink = (link) => {
+const parseDeepLink = async (link) => {
   try {
     const url = new URL(link);
-    const pgn = url.searchParams.get("pgn");
+    const packed = url.searchParams.get("pgnz");
+    const clipHash = url.searchParams.get("clipboard");
+    let pgn = url.searchParams.get("pgn");
+    if (packed) {
+      pgn = zlib
+        .inflateRawSync(Buffer.from(packed, "base64url"), { maxOutputLength: 1 << 20 })
+        .toString("utf8");
+    } else if (clipHash) {
+      // Hash muss passen: eine fremde Seite kann so keine beliebige Zwischenablage in die App laden
+      const text = (await clipboard.readText()).replace(/\r\n/g, "\n"); // Windows-Zwischenablage speichert CRLF
+      if (crypto.createHash("sha256").update(text, "utf8").digest("hex") === clipHash) pgn = text;
+    }
     if (!pgn) return null;
     const orientation =
       url.searchParams.get("orientation") === "black" ? "black" : "white";
@@ -128,13 +144,13 @@ const openGame = (game) => {
 };
 
 app.on("second-instance", (_event, argv) => {
-  openGame(parseDeepLink(findDeepLink(argv) ?? ""));
+  parseDeepLink(findDeepLink(argv) ?? "").then(openGame);
 });
 
 // macOS
 app.on("open-url", (event, url) => {
   event.preventDefault();
-  openGame(parseDeepLink(url));
+  parseDeepLink(url).then(openGame);
 });
 
 // ---------- Statische Dateien ausliefern ----------
@@ -689,11 +705,11 @@ const createWindow = () => {
   pendingGame = null;
 };
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   loadActivePack();
   registerAppProtocol();
   registerPackRedirect();
-  pendingGame = parseDeepLink(findDeepLink(process.argv) ?? "");
+  pendingGame = await parseDeepLink(findDeepLink(process.argv) ?? "");
   createWindow();
   checkForUpdates();
 
