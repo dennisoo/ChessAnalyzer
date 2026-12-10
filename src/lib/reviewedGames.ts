@@ -4,7 +4,7 @@ import { EngineName, MoveClassification } from "@/types/enums";
 import { depthKey, evalVersionRank, isEvalNewer, type EvalInfo } from "@/lib/engine/helpers/evalVersion";
 import { CLASSIFICATION_VERSION } from "@/lib/engine/helpers/classificationVersion";
 import { ELO_SCALE } from "@/lib/engine/helpers/estimateElo";
-import { chessComId } from "@/lib/gameKeys";
+import { chessComId, findKnownKey } from "@/lib/gameKeys";
 
 /** Version, die jede frisch berechnete Analyse trägt */
 export const CURRENT_EVAL_VERSION: EvalInfo = {
@@ -71,6 +71,13 @@ export const historyGameKey = (
     (k): k is string => !!k
   );
   return keys.find(has) ?? keys[0];
+};
+
+/** Archive game already in the DB? Its numeric url id (rows stored before the UUID links, or from the
+ *  extension's page URL), else any key of its PGN (UUID link, or players+date+moves) */
+export const isKnownHistoryGame = (has: (key: string) => boolean, g: { url: string; pgn: string }): boolean => {
+  const urlId = getChessComGameId(g.url);
+  return (!!urlId && has(`cc:${urlId}`)) || findKnownKey(has, g.pgn) !== undefined;
 };
 
 /** Zusammenfassung einer fertigen Analyse */

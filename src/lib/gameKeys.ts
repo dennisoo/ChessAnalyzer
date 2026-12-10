@@ -48,7 +48,8 @@ export const gameSignature = (pgn: string): string =>
 const CC_GAME_ID = "([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\\d+)(?![\\w-])";
 const CC_PATTERNS = [
   new RegExp(`chess\\.com\\/(?:analysis\\/)?(?:game\\/)?(?:live|daily)\\/(?:game\\/)?${CC_GAME_ID}`, "i"),
-  new RegExp(`chess\\.com\\/(?:[a-z]{2}(?:-[a-z]{2})?\\/)?(?:analysis\\/)?game\\/(?:live|daily)\\/${CC_GAME_ID}`, "i"),
+  // Page URL of a finished game (what the browser extension sends as [Link]): "/game/<id>", without live/daily
+  new RegExp(`chess\\.com\\/(?:[a-z]{2}(?:-[a-z]{2})?\\/)?(?:analysis\\/)?game\\/(?:(?:live|daily)\\/)?${CC_GAME_ID}`, "i"),
 ];
 
 export const chessComId = (s: string): string | undefined => {

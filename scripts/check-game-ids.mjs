@@ -80,4 +80,42 @@ assert.equal(evalFitsGame(ev1, `[Event "?"]\n\n1. e4 e5 *`), false, "position co
 assert.equal(evalFitsGame(ev1, `[Event "?"]\n\n*`), false, "no moves, no crash");
 assert.equal(evalFitsGame(undefined, g1), false);
 
+// Browser extension: PGN from the page (fewer headers, clocks, [Link] = page URL "/game/<id>" without
+// live/daily) vs the same game from the archive API (all headers, numeric url, UUID [Link] at the end).
+// Synthetic players and ids.
+{
+  const { isKnownHistoryGame } = await import("../src/lib/reviewedGames.ts");
+  const moves = `1. d4 {[%clk 0:09:59.6]} d5 {[%clk 0:09:58.3]} 2. Bf4 {[%clk 0:09:56.6]} Nc6 {[%clk 0:09:56.5]} 3. e3 {[%clk 0:09:51.7]} Bf5 {[%clk 0:09:50.1]} 1-0`;
+  const NUM = "100000000777";
+  const UID = "77700000-0000-11f1-8000-000000000777";
+  const ext = (link) =>
+    `[Event "Live Chess"]\n[Site "Chess.com"]\n[Date "2026.12.10"]\n[White "PlayerOne"]\n[Black "PlayerTwo"]\n[Result "1-0"]\n[TimeControl "600"]\n[Link "${link}"]\n\n${moves}`;
+  const apiPgn = `[Event "Live Chess"]\n[Site "Chess.com"]\n[Date "2026.12.10"]\n[Round "-"]\n[White "PlayerOne"]\n[Black "PlayerTwo"]\n[Result "1-0"]\n[WhiteElo "1100"]\n[BlackElo "1080"]\n[TimeControl "600"]\n[UTCDate "2026.12.10"]\n[UTCTime "20:14:25"]\n[Termination "PlayerOne won by resignation"]\n[EndTime "20:19:48"]\n[Link "https://www.chess.com/game/live/${UID}"]\n\n${moves}`;
+  const api = { id: UID, url: `https://www.chess.com/game/live/${NUM}`, pgn: apiPgn };
+
+  for (const page of [
+    `https://www.chess.com/game/${NUM}`,
+    `https://www.chess.com/game/${UID}`,
+    `https://www.chess.com/game/live/${NUM}`,
+    `https://www.chess.com/analysis/game/live/${NUM}/review`,
+    `https://www.chess.com/de/game/${NUM}`,
+  ]) {
+    const extPgn = ext(page);
+    // 1) the analysis of an extension game is saved: it needs a Chess.com id from the page URL
+    const key = getChessComGameIdFromPgn(extPgn);
+    assert.ok(key === NUM || key === UID, `id from ${page}`);
+    // 2) Fetch games does not import the API copy again
+    const idx = new Set(indexEntries(extPgn));
+    assert.ok(isKnownHistoryGame((k) => idx.has(k), api), `sync knows ${page}`);
+    // 3) Home finds the stored summary (accuracy, dbId) for the API entry
+    assert.equal(historyGameKey(api, (k) => k === key), key, `home finds ${page}`);
+  }
+  // Same players, date and moves but another id of the same kind is still a different game
+  // (numeric vs UUID can only be compared by players+date+moves; identical rematches would match there)
+  const idx = new Set(indexEntries(ext(`https://www.chess.com/game/${UID}`)));
+  assert.equal(isKnownHistoryGame((k) => idx.has(k), { url: "https://www.chess.com/game/live/100000000778", pgn: apiPgn.replace(UID, "77800000-0000-11f1-8000-000000000778") }), false);
+  // Bot games are another id space and stay unmatched
+  assert.equal(chessComId("https://www.chess.com/game/computer/123456"), undefined);
+}
+
 console.log("game ids ok");
