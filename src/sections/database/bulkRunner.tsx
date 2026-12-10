@@ -11,7 +11,7 @@ import { mainAccountAtom, ownAccounts, ownColor } from "@/sections/mainAccount/s
 import {
   CURRENT_EVAL_VERSION,
   ReviewedGame,
-  getChessComGameId,
+  historyGameKey,
   getChessComGameIdFromPgn,
   isAnalysisGoodEnough,
   reviewedGamesAtom,
@@ -168,7 +168,7 @@ export default function BulkRunner() {
       // Only the own account's games are collected (the Chess.com archive is the account's own), and only those are kept here too
       const all = (await collectGames(mainAccount, req.range, req.timeClass)).filter((g) => !!ownColor(g, accounts));
       const dbGames = await loadDbGames();
-      const idOf = (g: HistoryGame) => getChessComGameId(g.url) ?? g.id;
+      const idOf = (g: HistoryGame) => historyGameKey(g, (k) => dbGames.has(k));
       const prevOf = (g: HistoryGame) => dbGames.get(idOf(g))?.info;
 
       let todo: HistoryGame[];

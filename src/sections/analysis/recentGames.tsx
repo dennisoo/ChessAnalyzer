@@ -4,7 +4,7 @@ import { useAtomValue } from "jotai";
 import { Icon } from "@/components/icon";
 import { Box, Skeleton, Stack, Typography } from "@mui/material";
 import { getArchiveGames, getArchiveUrls, HistoryGame } from "@/lib/chessComHistory";
-import { getChessComGameId, reviewedGamesAtom } from "@/lib/reviewedGames";
+import { historyGameKey, reviewedGamesAtom } from "@/lib/reviewedGames";
 import { mainAccountAtom } from "@/sections/mainAccount/states";
 import { TIME_CLASS_ICONS } from "@/sections/home/gameHistory";
 import ResultIcon from "@/components/resultIcon";
@@ -44,7 +44,7 @@ export default function RecentGames() {
   if (!username || archives.isError) return null;
 
   const open = (game: HistoryGame) => {
-    const dbId = reviewed[getChessComGameId(game.url) ?? game.id]?.dbId;
+    const dbId = reviewed[historyGameKey(game, (k) => !!reviewed[k]?.dbId)]?.dbId;
     router.push({ pathname: "/", query: dbId ? { gameId: dbId } : { pgn: game.pgn } });
   };
 

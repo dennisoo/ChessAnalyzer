@@ -42,9 +42,22 @@ export const gameSignature = (pgn: string): string =>
     normalizedMoves(pgn),
   ].join("|");
 
-const chessComId = (s: string) =>
-  s.match(/chess\.com\/(?:analysis\/)?(?:game\/)?(?:live|daily)\/(?:game\/)?(\d+)/i)?.[1] ??
-  s.match(/chess\.com\/(?:[a-z]{2}\/)?game\/(?:live|daily)\/(\d+)/i)?.[1];
+/** Chess.com-Partie-ID: numerisch (alt) oder UUID (neuere Partien). UUID zuerst prüfen,
+ *  sonst schneidet (\d+) nur die führenden Ziffern ab ("841a0000-…" -> "841") und
+ *  verschiedene Partien bekämen dieselbe ID. */
+const CC_GAME_ID = "([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\\d+)(?![\\w-])";
+const CC_PATTERNS = [
+  new RegExp(`chess\\.com\\/(?:analysis\\/)?(?:game\\/)?(?:live|daily)\\/(?:game\\/)?${CC_GAME_ID}`, "i"),
+  new RegExp(`chess\\.com\\/(?:[a-z]{2}(?:-[a-z]{2})?\\/)?(?:analysis\\/)?game\\/(?:live|daily)\\/${CC_GAME_ID}`, "i"),
+];
+
+export const chessComId = (s: string): string | undefined => {
+  for (const re of CC_PATTERNS) {
+    const id = s.match(re)?.[1];
+    if (id) return id.toLowerCase();
+  }
+  return undefined;
+};
 
 const lichessId = (s: string) =>
   s.match(/lichess\.org\/(?:embed\/)?([A-Za-z0-9]{8})(?![A-Za-z0-9])/)?.[1];
@@ -70,11 +83,26 @@ const isIdKey = (k: string) => k.startsWith("cc:") || k.startsWith("li:");
 const indexSigKey = (sig: string, rowHasId: boolean) =>
   rowHasId ? `sigid:${sig.slice(4)}` : sig;
 
+/**
+ * Chess.com gives the same game two ids: the numeric one (API url, links stored before late 2026)
+ * and a UUID (PGN [Link] since then). Neither can be derived from the other, so a row with one kind
+ * and a game with the other kind are matched by sig (players, date, all moves) instead.
+ */
+type CcKind = "n" | "u";
+const ccKinds = (keys: Iterable<string>) => {
+  const kinds = new Set<CcKind>();
+  for (const k of keys) if (k.startsWith("cc:")) kinds.add(k.includes("-") ? "u" : "n");
+  return kinds;
+};
+const crossSigKey = (sig: string, kind: CcKind) => `sigcc${kind}:${sig.slice(4)}`;
+
 /** Schlüssel, unter denen eine Partie im Index abgelegt wird */
 export const indexEntries = (pgn: string): string[] => {
   const keys = gameKeys(pgn);
   const hasId = keys.some(isIdKey);
-  return keys.map((k) => (isIdKey(k) ? k : indexSigKey(k, hasId)));
+  const sig = keys.find((k) => !isIdKey(k));
+  const cross = sig ? [...ccKinds(keys)].map((kd) => crossSigKey(sig, kd)) : [];
+  return [...keys.map((k) => (isIdKey(k) ? k : indexSigKey(k, hasId))), ...cross];
 };
 
 /**
@@ -96,6 +124,11 @@ export const findKnownKey = (
   if (has(plain)) return plain;
   const withId = `sigid:${sig.slice(4)}`; // Zeile mit ID: nur wenn die neue keine ID hat
   if (!ids.length && has(withId)) return withId;
+  // Same Chess.com game under the other id kind (numeric row, UUID link or the reverse)
+  const kinds = ccKinds(ids);
+  for (const other of ["n", "u"] as const) {
+    if (kinds.size && !kinds.has(other) && has(crossSigKey(sig, other))) return crossSigKey(sig, other);
+  }
   return undefined;
 };
 
@@ -152,6 +185,12 @@ export const dedupeGames = (
     const idLess = members.filter((i) => !keysOf[i].some(isIdKey));
     const anchor = withId.length ? withId[0] : idLess[0];
     for (const i of idLess) if (i !== anchor) union(i, anchor);
+    // Same Chess.com game under a numeric and a UUID id: only when unambiguous (one id of each kind)
+    const cc = withId.map((i) => keysOf[i].find((k) => k.startsWith("cc:"))).filter((k): k is string => !!k);
+    const num = new Set(cc.filter((k) => !k.includes("-")));
+    const uuid = new Set(cc.filter((k) => k.includes("-")));
+    if (num.size === 1 && uuid.size === 1)
+      for (const i of withId) if (keysOf[i].some((k) => k.startsWith("cc:"))) union(i, withId[0]);
   }
 
   const groups = new Map<number, number[]>();
@@ -197,6 +236,8 @@ export const dedupeGames = (
     // Index aus den Schlüsseln der Gruppe (sig-Eintrag je nachdem, ob sie eine ID hat)
     const hasId = [...allKeys].some(isIdKey);
     allKeys.forEach((k) => index.set(isIdKey(k) ? k : indexSigKey(k, hasId), keeper.id));
+    const sig = [...allKeys].find((k) => !isIdKey(k));
+    if (sig) ccKinds(allKeys).forEach((kd) => index.set(crossSigKey(sig, kd), keeper.id));
   }
 
   return { keepers, remove, remap, index };

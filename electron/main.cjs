@@ -75,10 +75,13 @@ app.setName("Chess Analyzer");
 
 // ---------- Deep-Link-Registrierung ----------
 if (process.defaultApp) {
-  // Entwicklungsmodus: "electron ." -> Pfad zum Skript mitgeben
-  app.setAsDefaultProtocolClient(DEEP_LINK_SCHEME, process.execPath, [
-    path.resolve(process.argv[1]),
-  ]);
+  // Entwicklungsmodus ("electron ."): übernimmt chesskit:// nur auf Wunsch, sonst würden Links
+  // aus der Extension nach dem Dev-Lauf ins Leere gehen statt die installierte App zu öffnen.
+  if (process.env.CHESS_ANALYZER_DEV_PROTOCOL === "1") {
+    app.setAsDefaultProtocolClient(DEEP_LINK_SCHEME, process.execPath, [
+      path.resolve(process.argv[1]),
+    ]);
+  }
 } else {
   app.setAsDefaultProtocolClient(DEEP_LINK_SCHEME);
 }

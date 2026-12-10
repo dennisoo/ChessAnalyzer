@@ -4,7 +4,7 @@ import { useRouter } from "next/router";
 import { useAtom, useAtomValue } from "jotai";
 import { useQuery } from "@tanstack/react-query";
 import { getArchiveGames, getArchiveUrls } from "@/lib/chessComHistory";
-import { getChessComGameId, reviewedGamesAtom } from "@/lib/reviewedGames";
+import { historyGameKey, reviewedGamesAtom } from "@/lib/reviewedGames";
 import { Icon } from "@/components/icon";
 import {
   Accordion,
@@ -82,7 +82,7 @@ function useUnanalyzedNewest(username: string): number | undefined {
   const m0 = useQuery({ queryKey: ["CCArchiveGames", last[0]], queryFn: () => getArchiveGames(last[0]), enabled: last.length > 1, staleTime: 60_000 });
   if (!m1.data) return undefined;
   const newest = [...m1.data, ...(last.length > 1 ? m0.data ?? [] : [])].sort((a, b) => b.endTime - a.endTime).slice(0, FULL);
-  return newest.filter((g) => !reviewed[getChessComGameId(g.url) ?? g.id]?.dbId).length;
+  return newest.filter((g) => !reviewed[historyGameKey(g, (k) => !!reviewed[k]?.dbId)]?.dbId).length;
 }
 
 /** What to analyze next, right under the title of the analyze card */

@@ -6,7 +6,7 @@ import { Icon } from "@/components/icon";
 import { Box, Stack, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import dynamic from "next/dynamic";
 import { getArchiveGames, getArchiveUrls, TimeClass } from "@/lib/chessComHistory";
-import { getChessComGameId, reviewedGamesAtom } from "@/lib/reviewedGames";
+import { historyGameKey, reviewedGamesAtom } from "@/lib/reviewedGames";
 import { mainAccountAtom } from "@/sections/mainAccount/states";
 import { useDebounce } from "@/hooks/useDebounce";
 import { ELO_SCALE } from "@/lib/engine/helpers/estimateElo";
@@ -129,7 +129,7 @@ export default function RatingGraph({
       .flatMap((g) => {
         const isWhite = g.white.name.toLowerCase() === me;
         if (!isWhite && g.black.name.toLowerCase() !== me) return [];
-        const rev = reviewed[getChessComGameId(g.url) ?? g.id];
+        const rev = reviewed[historyGameKey(g, (k) => k in reviewed)];
         const gameRating =
           showGameRating && rev?.eloScale === ELO_SCALE ? (isWhite ? rev.eloWhite : rev.eloBlack) : undefined;
         const draw = g.result === "1/2-1/2";

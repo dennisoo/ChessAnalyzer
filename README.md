@@ -25,6 +25,13 @@
 
 **Automatic updates:** the app checks this repository's releases on start, downloads new versions in the background and offers **Restart to update**. You can turn this off in **Settings → Updates and about**. Your games and progress are stored in `%APPDATA%\Chess Analyzer` and survive updates.
 
+## Browser extension
+
+The extension adds an **Open in Chess Analyzer** button to finished games on Chess.com and Lichess and sends the game to the app with one click.
+
+- Chrome: [Chrome Web Store](https://chromewebstore.google.com/detail/chess-analyzer/mdebdadmbhccembfaogocdmldabpbfhn)
+- Firefox: [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/chess-analyzer-extension/)
+
 ## Features
 
 | | Feature | What you get |

@@ -1,5 +1,5 @@
 import { HistoryGame, TimeClass } from "@/lib/chessComHistory";
-import { getChessComGameId, ReviewedGame } from "@/lib/reviewedGames";
+import { historyGameKey, ReviewedGame } from "@/lib/reviewedGames";
 import { getOpeningFromPgn } from "@/lib/openingName";
 import { MoveClassification } from "@/types/enums";
 import { AnalyzedGameSummary, Highlight, Phase, PHASES } from "./analyzedGames";
@@ -136,7 +136,7 @@ export const computeStats = ({
 
     if (g.timeClass !== timeClass) continue;
 
-    const id = getChessComGameId(g.url) ?? g.id;
+    const id = historyGameKey(g, (k) => analyzedById.has(k));
     const a = analyzedById.get(id);
     if (a) picked.push({ a, g });
 

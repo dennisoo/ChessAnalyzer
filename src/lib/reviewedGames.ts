@@ -4,6 +4,7 @@ import { EngineName, MoveClassification } from "@/types/enums";
 import { depthKey, evalVersionRank, isEvalNewer, type EvalInfo } from "@/lib/engine/helpers/evalVersion";
 import { CLASSIFICATION_VERSION } from "@/lib/engine/helpers/classificationVersion";
 import { ELO_SCALE } from "@/lib/engine/helpers/estimateElo";
+import { chessComId } from "@/lib/gameKeys";
 
 /** Version, die jede frisch berechnete Analyse trägt */
 export const CURRENT_EVAL_VERSION: EvalInfo = {
@@ -49,14 +50,28 @@ export const reviewedGamesAtom = atomWithStorage<Record<string, ReviewedGame>>(
 );
 
 /** Partie-ID aus einer externen URL */
-export const getChessComGameId = (url?: string): string | undefined => {
-  const id = url?.match(/chess\.com\/(?:analysis\/)?game\/(?:live|daily)\/(\d+)/)?.[1];
-  return id || undefined;
-};
+export const getChessComGameId = (url?: string): string | undefined =>
+  url ? chessComId(url) : undefined;
 
 /** Partie-ID aus dem [Link "..."]-Header eines PGN */
 export const getChessComGameIdFromPgn = (pgn: string): string | undefined =>
   getChessComGameId(pgn.match(/\[Link "(.*?)"\]/)?.[1]);
+
+/**
+ * Schlüssel einer Chess.com-Partie aus dem Spielverlauf in reviewedGames (oder einer Map nach
+ * DB-PGN-ID). Dieselbe Partie hat zwei IDs: numerisch (API-url, ältere gespeicherte Zeilen) und
+ * UUID (PGN-[Link] der API seit Ende 2026). Gespeichert wird unter der ID aus dem [Link] der
+ * DB-Zeile -> der erste Kandidat, den `has` kennt; sonst die Link-ID.
+ */
+export const historyGameKey = (
+  g: { url: string; id: string; pgn?: string },
+  has: (key: string) => boolean = () => false
+): string => {
+  const keys = [g.pgn ? getChessComGameIdFromPgn(g.pgn) : undefined, getChessComGameId(g.url), g.id.toLowerCase()].filter(
+    (k): k is string => !!k
+  );
+  return keys.find(has) ?? keys[0];
+};
 
 /** Zusammenfassung einer fertigen Analyse */
 export const summarizeGameEval = (

@@ -55,6 +55,14 @@ export const useReconcileReviewed = () => {
           drops.push([ccId, s.dbId]);
           continue;
         }
+        // Alter Schlüssel (UUID-Link auf führende Ziffern gekürzt, z. B. "841"): entfernen,
+        // c) legt den Eintrag unter der richtigen ID aus dem PGN-Link neu an
+        const rowCcId = getChessComGameIdFromPgn(row.pgn);
+        if (rowCcId && rowCcId !== ccId) {
+          drops.push([ccId, s.dbId]);
+          delete reviewed[ccId];
+          continue;
+        }
         if (!isSummaryOutOfSync(s, row.eval)) continue;
         const full = await db.get("games", s.dbId);
         if (!full?.eval?.positions?.length) continue;

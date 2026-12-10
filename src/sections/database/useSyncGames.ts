@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Chess } from "chess.js";
 import { Game } from "@/types/game";
 import { getArchiveGames, getArchiveUrls, getOfflineSince } from "@/lib/chessComHistory";
-import { getChessComGameId, reviewedGamesAtom } from "@/lib/reviewedGames";
+import { getChessComGameId, getChessComGameIdFromPgn, reviewedGamesAtom } from "@/lib/reviewedGames";
 import { dedupeGames, findKnownKey, indexEntries } from "@/lib/gameKeys";
 import { getGameFromPgn } from "@/lib/chess";
 import { mainAccountAtom } from "@/sections/mainAccount/states";
@@ -85,8 +85,9 @@ export const useSyncGames = (
 
         for (const g of await getArchiveGames(archives[i], i < 2)) {
           if (range === "recent" && fresh.length >= RECENT_LIMIT) break;
-          const id = getChessComGameId(g.url);
-          if (!id || findKnownKey((k) => known.has(k), g.pgn)) continue;
+          const id = getChessComGameIdFromPgn(g.pgn) ?? getChessComGameId(g.url);
+          const urlId = getChessComGameId(g.url); // numeric id of rows stored before the UUID links
+          if (!id || (urlId && known.has(`cc:${urlId}`)) || findKnownKey((k) => known.has(k), g.pgn)) continue;
           known.add(`cc:${id}`);
           indexEntries(g.pgn).forEach((k) => known.add(k));
           try {

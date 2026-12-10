@@ -14,7 +14,7 @@ import {
 } from "@/lib/chessComHistory";
 import { usePlayerProfile } from "@/lib/chessComProfile";
 import {
-  getChessComGameId,
+  historyGameKey,
   reviewedGamesAtom,
 } from "@/lib/reviewedGames";
 import CountryFlag from "@/components/countryFlag";
@@ -101,7 +101,7 @@ export default function GameHistory({ username }: { username: string }) {
 
   const openReview = useCallback((game: HistoryGame) => {
     // Schon analysiert -> aus der lokalen Datenbank laden (keine neue Analyse nötig)
-    const dbId = reviewedRef.current[getChessComGameId(game.url) ?? game.id]?.dbId;
+    const dbId = reviewedRef.current[historyGameKey(game, (k) => !!reviewedRef.current[k]?.dbId)]?.dbId;
     if (dbId) {
       routerRef.current.push({ pathname: "/", query: { gameId: dbId } });
       return;
@@ -163,7 +163,7 @@ export default function GameHistory({ username }: { username: string }) {
       )}
 
       {games.slice(0, visible).map((game) => {
-        const gameId = getChessComGameId(game.url) ?? game.id;
+        const gameId = historyGameKey(game, (k) => k in reviewedGames);
         // Eigene Analyse zuerst: dieselbe Zahl wie beim Öffnen der Partie
         const acc = reviewedGames[gameId] ?? game.accuracies;
         return (

@@ -1,6 +1,7 @@
 import { formatGameToDatabase } from "@/lib/chess";
 import { dedupeGames, findKnownKey, indexEntries } from "@/lib/gameKeys";
 import { isEvalNewer } from "@/lib/engine/helpers/evalVersion";
+import { evalFitsGame } from "@/lib/evalFits";
 import { reviewedGamesAtom } from "@/lib/reviewedGames";
 import { GameEval } from "@/types/eval";
 import { Game } from "@/types/game";
@@ -69,6 +70,7 @@ export const getGameDb = getDb;
 
 // Bereinigung läuft nur einmal pro Seitenladung (die erste Instanz wendet das Ergebnis an)
 let dedupeStarted = false;
+let evalRepairStarted = false;
 
 // Schlüssel (siehe gameKeys) -> ID der Zeile. Wird einmal per Cursor aufgebaut und bei
 // Änderungen gepflegt: Einfügen ist so O(1) statt "alles lesen" pro Partie.
@@ -89,7 +91,42 @@ const getKeyIndex = (db: GameDb) => {
   return keyIndex;
 };
 
+/** Gespeicherte Partie zu einem PGN (gleiche ID oder Spieler+Datum+Züge), sonst undefined */
+export const findGameByPgn = async (pgn: string): Promise<Game | undefined> => {
+  const db = await getDb();
+  const index = await getKeyIndex(db);
+  const hit = findKnownKey((k) => index.has(k), pgn);
+  const id = hit !== undefined ? index.get(hit) : undefined;
+  return id !== undefined ? db.get("games", id) : undefined;
+};
+
 const DEDUPE_FLAG = "games-dedupe-v1";
+const EVAL_REPAIR_FLAG = "games-dedupe-v2";
+
+/**
+ * Repair after games-dedupe-v1, which ran with truncated Chess.com ids ("3e83…" and "3f9b…" both "cc:3"):
+ * an analysis that does not fit its row's moves belongs to another game and is removed, so the game
+ * is analyzed again. The games themselves stay. Returns the ids of the repaired rows.
+ */
+export const dropMismatchedEvals = async (db: GameDb): Promise<number[]> => {
+  const bad: Game[] = [];
+  let cursor = await db.transaction("games").store.openCursor();
+  while (cursor) {
+    const g = cursor.value;
+    if (g.eval && !evalFitsGame(g.eval, g.pgn)) bad.push(g);
+    cursor = await cursor.continue();
+  }
+  if (!bad.length) return [];
+  const tx = db.transaction(["games", "summaries"], "readwrite");
+  await Promise.all([
+    ...bad.flatMap((g) => {
+      const next: Game = { ...g, eval: undefined };
+      return [tx.objectStore("games").put(next), tx.objectStore("summaries").put(toSummary(next))];
+    }),
+    tx.done,
+  ]);
+  return bad.map((g) => g.id);
+};
 
 /**
  * Einmalige (idempotente) Bereinigung: Duplikate zu einer Zeile zusammenführen
@@ -147,6 +184,23 @@ export const useGameDatabase = (shouldFetchGames?: boolean) => {
       const db = await getDb();
       if (cancelled) return;
       setDb(db);
+
+      // Einmalige Reparatur v2: Analysen, die nicht zur Partie passen, entfernen (die Partie wird neu analysiert)
+      try {
+        if (!evalRepairStarted && !localStorage.getItem(EVAL_REPAIR_FLAG)) {
+          evalRepairStarted = true;
+          const fixed = new Set(await dropMismatchedEvals(db));
+          localStorage.setItem(EVAL_REPAIR_FLAG, String(Date.now()));
+          if (fixed.size) {
+            console.info(`Analysen-Reparatur: ${fixed.size} Analysen passten nicht zu ihrer Partie und wurden entfernt`);
+            setReviewed((prev) => Object.fromEntries(Object.entries(prev).filter(([, e]) => e.dbId === undefined || !fixed.has(e.dbId))));
+            loadGames();
+            invalidateStats();
+          }
+        }
+      } catch (e) {
+        console.error("Analysen-Reparatur:", e);
+      }
 
       // Einmalige Bereinigung bestehender Duplikate (idempotent, eine Transaktion)
       try {

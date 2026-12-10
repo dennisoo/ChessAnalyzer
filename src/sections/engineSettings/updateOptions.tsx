@@ -1,3 +1,4 @@
+import ExtensionLinks from "@/components/extensionLinks";
 import { UpdateState, getDesktopBridge } from "@/lib/desktop";
 import { useUpdateState } from "../layout/updateNotice";
 import {
@@ -82,6 +83,7 @@ export default function UpdateOptions() {
           </Typography>
         </>
       )}
+      <ExtensionLinks />
       <Typography variant="body2">
         Chess Analyzer is free software under the GNU AGPL v3, based on{" "}
         <Link

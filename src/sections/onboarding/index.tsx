@@ -10,6 +10,7 @@ import { backgroundImageUrlAtom } from "../layout/backgroundImage";
 import CoachOptions from "../engineSettings/coachOptions";
 import ReviewModePicker from "../engineSettings/reviewModePicker";
 import MainAccountButton from "../mainAccount/mainAccountButton";
+import ExtensionLinks from "@/components/extensionLinks";
 import { pendingWeaknessScanAtom } from "../home/weaknesses/states";
 import { mainAccountAtom } from "../mainAccount/states";
 import { coachStyleAtom } from "../analysis/review/states";
@@ -250,6 +251,9 @@ export default function Onboarding() {
                 Your games will load from this account. You can skip this and link it later.
               </Typography>
               <MainAccountButton />
+              <Box mt={2}>
+                <ExtensionLinks center />
+              </Box>
             </Stack>
           )}
           {step === 4 && (

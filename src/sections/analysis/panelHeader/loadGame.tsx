@@ -8,12 +8,13 @@ import {
   gameAtom,
   gameEvalAtom,
 } from "../states";
-import { useGameDatabase } from "@/hooks/useGameDatabase";
+import { findGameByPgn, useGameDatabase } from "@/hooks/useGameDatabase";
 import { useAtomValue, useSetAtom } from "jotai";
 import { Chess } from "chess.js";
 import { useRouter } from "next/router";
 import { GameEval } from "@/types/eval";
 import { fetchLichessGame } from "@/lib/lichess";
+import { evalFitsGame } from "@/lib/evalFits";
 import { upgradeGameEval } from "@/lib/engine/helpers/upgradeGameEval";
 import {
   getMainAccountOrientation,
@@ -44,9 +45,14 @@ export default function LoadGame() {
       }
       if (joinedGameHistory === gameFromPgn.history().join()) return;
 
+      // Gespeicherte Analyse nur übernehmen, wenn sie zu den Zügen passt;
+      // sonst gehört sie zu einer anderen Partie -> verwerfen, die Partie wird neu analysiert
+      const fitting = gameEval && evalFitsGame(gameEval, pgn) ? gameEval : undefined;
+      if (gameEval && !fitting) console.warn("Gespeicherte Analyse passt nicht zur Partie, wird ignoriert");
+
       resetBoard(pgn);
       // Alte Zugbewertung -> aus gespeicherten Stellungen neu klassifizieren
-      setEval(gameEval ? upgradeGameEval(gameEval, gameFromPgn) : gameEval);
+      setEval(fitting ? upgradeGameEval(fitting, gameFromPgn) : undefined);
       setGamePgn(pgn);
       setBoardOrientation(
         getMainAccountOrientation(pgn, mainAccount) ?? orientation ?? true
@@ -70,11 +76,25 @@ export default function LoadGame() {
 
   useEffect(() => {
     if (typeof pgnParam !== "string" || !pgnParam) return;
-    try {
-      resetAndSetGamePgn(pgnParam, orientationParam !== "black");
-    } catch (error) {
-      console.error("Error loading PGN from URL:", error);
-    }
+    let stale = false;
+    // Schon gespeicherte Partie (z. B. aus dem Spielverlauf ohne bekannte dbId)?
+    // Dann deren Analyse mitladen statt neu zu rechnen.
+    findGameByPgn(pgnParam)
+      .catch((e) => {
+        console.error("Gespeicherte Partie suchen:", e);
+        return undefined;
+      })
+      .then((stored) => {
+        if (stale) return;
+        try {
+          resetAndSetGamePgn(pgnParam, orientationParam !== "black", stored?.eval);
+        } catch (error) {
+          console.error("Error loading PGN from URL:", error);
+        }
+      });
+    return () => {
+      stale = true;
+    };
   }, [pgnParam, orientationParam, resetAndSetGamePgn]);
 
   useEffect(() => {
