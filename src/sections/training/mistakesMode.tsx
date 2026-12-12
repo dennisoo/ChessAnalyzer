@@ -16,6 +16,7 @@ import { MistakeItem, useMistakes } from "./mistakes";
 import { solvedMistakesAtom } from "./states";
 import { isPhone } from "@/lib/phone";
 import CoachPanel from "./coachPanel";
+import { PhoneSlot } from "@/components/phone/phoneScreen";
 import { CoachMood } from "../analysis/review/coachFace";
 
 const H = "var(--ca-heading-font)";
@@ -226,9 +227,14 @@ export default function MistakesMode() {
           </Typography>
         </Stack>
         {coach && (
-          <Box order={isPhone() ? -1 : undefined}>
-            <CoachPanel text={coach.text} mood={coach.mood} minHeight={90} />
-          </Box>
+          <CoachPanel text={coach.text} mood={coach.mood} minHeight={90} />
+        )}
+        {isPhone() && (
+          <PhoneSlot name="strip">
+            <Typography fontWeight={700} fontSize="0.9rem">
+              {unsolved.length} to fix · {solvedCount} solved
+            </Typography>
+          </PhoneSlot>
         )}
         {items && (
           <Stack gap={0.8}>
@@ -271,6 +277,7 @@ export default function MistakesMode() {
 
   return (
     <TrainingLayout
+      phone={current ? "overview" : "page"}
       footer={footer}
       board={
         current ? (

@@ -14,7 +14,7 @@ import { useChessActions } from "@/hooks/useChessActions";
 import { useRouter } from "next/router";
 import { getOutcome } from "./outcome";
 import { BIG_BUTTON_SX } from "./gameInProgress";
-import { isPhone, phoneBarSx } from "@/lib/phone";
+import { isPhone } from "@/lib/phone";
 
 export default function GameRecap() {
   const game = useAtomValue(gameAtom);
@@ -56,7 +56,7 @@ export default function GameRecap() {
   };
 
   return (
-    <Stack gap={1.5} sx={isPhone() ? { ...phoneBarSx, mx: -1.5, mb: -1.5, p: 1 } : undefined}>
+    <Stack gap={isPhone() ? 0.75 : 1.5} width="100%">
       <Typography
         fontFamily="var(--ca-heading-font)"
         fontWeight={800}

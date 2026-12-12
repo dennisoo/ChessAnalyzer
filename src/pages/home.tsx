@@ -92,7 +92,7 @@ export default function Home() {
       mx="auto"
       py={1}
       display="grid"
-      gridTemplateColumns={{ xs: "1fr", lg: "1fr 300px" }}
+      gridTemplateColumns={{ xs: "minmax(0, 1fr)", lg: "1fr 300px" }}
       gap={2.5}
       alignItems="start"
     >
@@ -106,7 +106,12 @@ export default function Home() {
             value={tab}
             onChange={(_, v) => setTab(v)}
             variant={isPhone() ? "fullWidth" : "standard"}
-            sx={{ minHeight: 0, "& .MuiTabs-indicator": { backgroundColor: "#81b64c" } }}
+            sx={{
+              minHeight: 0,
+              "& .MuiTabs-indicator": { backgroundColor: "#81b64c" },
+              // phone: tabs as wide as their label, otherwise the longest one loses its icon
+              ...(isPhone() && { "& .MuiTab-root": { flex: "1 1 auto", minWidth: 0, px: 0.5 }, "& .MuiTab-root svg": { flexShrink: 0, mr: 0.5 } }),
+            }}
           >
             <Tab value="games" label="Games" icon={<Icon icon="mdi:history" height={18} />} iconPosition="start" sx={tabSx} disableRipple />
             <Tab value="stats" label="Stats" icon={<Icon icon="mdi:chart-box-outline" height={18} />} iconPosition="start" sx={tabSx} disableRipple />

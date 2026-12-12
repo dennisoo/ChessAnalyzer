@@ -19,6 +19,8 @@ const TABS: { mode?: string; label: string; icon: string; svg?: boolean }[] = [
   { mode: "mates", label: "Checkmates", icon: "mdi:chess-king" },
 ];
 
+export const trainingLabel = (mode: unknown) => TABS.find((t) => t.mode && t.mode === mode)?.label ?? "Training";
+
 const phoneTileSx = { background: "var(--ca-panel)", boxShadow: "0 3px 0 0 var(--ca-shadow)", borderRadius: 2 } as const;
 
 const TabIcon = ({ tab, size }: { tab: (typeof TABS)[number]; size: number }) =>
@@ -51,7 +53,7 @@ export default function TrainingNav() {
         </Box>
       );
     return (
-      <NavLink href="/training">
+      <NavLink href={current === "mates" && (router.query.lesson || router.query.pattern) ? "/training?mode=mates" : "/training"}>
         <Stack direction="row" alignItems="center" gap={1} px={1} mb={1} minHeight={44} sx={phoneTileSx}>
           <Icon icon="mdi:chevron-left" height={26} />
           <TabIcon tab={tab} size={24} />

@@ -210,7 +210,7 @@ export default function GameSetup() {
               onClick={() => setMode(m.value)}
               sx={{ flexDirection: "column", justifyContent: "flex-start", p: 0.8, gap: 0.3 }}
             >
-              <Stack direction="row" alignItems="center" gap={0.6}>
+              <Stack direction={phone ? "column" : "row"} alignItems="center" gap={phone ? 0.2 : 0.6}>
                 <Icon icon={MODE_ICONS[m.value].icon} color={MODE_ICONS[m.value].color} width={22} style={{ flexShrink: 0 }} />
                 <Typography fontFamily={H} fontWeight={800} lineHeight={1.2}>
                   {m.label}

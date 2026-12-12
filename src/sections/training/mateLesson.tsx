@@ -11,6 +11,8 @@ import { DEFAULT_ENGINE } from "@/constants";
 import { Color } from "@/types/enums";
 import { CoachMood } from "../analysis/review/coachFace";
 import CoachPanel from "./coachPanel";
+import { isPhone } from "@/lib/phone";
+import { PhoneSlot } from "@/components/phone/phoneScreen";
 import { SideBadge, nestedSx } from "./openingsInfo";
 import { BarBtn, BigBtn, TrainingLayout, puzzleBoardSize, trainingTopAtom } from "./puzzleBoard";
 import { goalFor, type MateLesson as Lesson } from "./mateLessons";
@@ -107,6 +109,7 @@ export default function MateLesson({ lesson }: { lesson: Lesson }) {
 
   return (
     <TrainingLayout
+      phone="overview"
       footer={
         finished ? (
           <>
@@ -164,6 +167,15 @@ export default function MateLesson({ lesson }: { lesson: Lesson }) {
       </Stack>
 
       <CoachPanel text={bubble} mood={mood} minHeight={110} />
+
+      {isPhone() && (
+        <PhoneSlot name="footer">
+          <BarBtn label="Start again" icon="mdi:restart" onClick={() => setAttempt((a) => a + 1)} disabled={!moves} />
+          <Typography fontFamily={H} fontWeight={800} fontSize="1.3rem" alignSelf="center" sx={{ color: moves > goal ? "#ff7b70" : "inherit" }}>
+            Move {moves} / {goal}
+          </Typography>
+        </PhoneSlot>
+      )}
 
       <Stack
         direction="row"

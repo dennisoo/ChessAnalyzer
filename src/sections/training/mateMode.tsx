@@ -34,7 +34,8 @@ export default function MateMode() {
   const { lesson, pattern } = router.query;
   if (!router.isReady) return null;
   const l = MATE_LESSONS.find((x) => x.id === lesson);
-  const back = (
+  // phone: the bar above leads back
+  const back = !isPhone() && (
     <Box mb={1.5}>
       <NavLink href="/training?mode=mates">
         <Box sx={{ ...panelSx, display: "inline-block", px: 2, py: 0.8 }}>
@@ -63,7 +64,7 @@ function MateIndex() {
       .catch(() => undefined);
   }, []);
   const doneCount = MATE_LESSONS.filter((l) => best[l.id]).length;
-  const grid = useMemo(() => ({ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" } }), []);
+  const grid = useMemo(() => ({ display: "grid", gap: 2, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "1fr 1fr" } }), []);
 
   return (
     <Stack gap={3}>

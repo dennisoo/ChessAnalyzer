@@ -333,7 +333,7 @@ export default function OpeningsTrainer() {
         <Typography fontFamily={H} fontWeight={800} fontSize="1.1rem">
           Opening families
         </Typography>
-        <Box display="grid" gridTemplateColumns="repeat(auto-fill, minmax(220px, 1fr))" gap={1.5}>
+        <Box display="grid" gridTemplateColumns="repeat(auto-fill, minmax(min(100%, 220px), 1fr))" gap={1.5}>
           {fams.map((f) => (
             <FamilyCard
               key={f.slug}
@@ -352,7 +352,7 @@ export default function OpeningsTrainer() {
               <Typography fontFamily={H} fontWeight={800} fontSize="1.1rem">
                 {title}
               </Typography>
-              <Box display="grid" gridTemplateColumns="repeat(auto-fill, minmax(300px, 1fr))" gap={1.5}>
+              <Box display="grid" gridTemplateColumns="repeat(auto-fill, minmax(min(100%, 300px), 1fr))" gap={1.5}>
                 {lines.map((l) => (
                   <LineCard
                     key={l.id}

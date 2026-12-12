@@ -1,9 +1,10 @@
 import { ComponentType } from "react";
 import { useRouter } from "next/router";
-import { useAtomValue } from "jotai";
+import { useAtomValue, useSetAtom } from "jotai";
+import { phoneBoardOpenAtom } from "@/sections/training/puzzleBoard";
 import { Box, Button, Chip, Skeleton, Stack, Typography } from "@mui/material";
 import Image from "next/image";
-import { ReactNode } from "react";
+import { ReactNode, useEffect } from "react";
 import MiniBoard from "@/components/board/miniBoard";
 import { CLASSIFICATION_COLORS } from "@/constants";
 import { MoveClassification } from "@/types/enums";
@@ -43,6 +44,10 @@ export default function Training() {
   const router = useRouter();
   const mode = typeof router.query.mode === "string" ? router.query.mode : undefined;
   const Mode = mode ? MODES[mode] : undefined;
+  // Phone: every exercise starts with its overview again
+  const setBoardOpen = useSetAtom(phoneBoardOpenAtom);
+  const { lesson, pattern, rush } = router.query;
+  useEffect(() => () => setBoardOpen(false), [mode, lesson, pattern, rush, setBoardOpen]);
   return (
     <Box>
       <PageTitle title="Chess Analyzer - Training" />

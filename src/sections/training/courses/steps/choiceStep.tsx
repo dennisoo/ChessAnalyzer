@@ -19,7 +19,7 @@ export default function ChoiceStep({ step, nav }: { step: Extract<CourseStep, { 
     <StepShell
       nav={nav}
       toMove={sideOf(step.fen)}
-      board={<StepBoard fen={step.fen} gameAtom={gameAtom} />}
+      board={<StepBoard fen={step.fen} gameAtom={gameAtom} phoneExtra={210} />}
       coach={picked === undefined ? step.text : `# ${ok ? "Correct" : "Not quite"}\n\n${step.why}`}
       mood={picked === undefined ? "hello" : ok ? "happy" : "worried"}
       above={

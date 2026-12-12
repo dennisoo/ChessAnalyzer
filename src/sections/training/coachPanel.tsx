@@ -6,6 +6,8 @@ import { coachStyleAtom } from "../analysis/review/states";
 import { useCustomCoachImages } from "../analysis/review/customCoach";
 import { CoachMood } from "../analysis/review/coachFace";
 import { isPhone } from "@/lib/phone";
+import { ComponentProps, useContext, useEffect, useRef } from "react";
+import { PhoneSlot, PhoneSlotsContext } from "@/components/phone/phoneScreen";
 
 const H = "var(--ca-heading-font)";
 
@@ -13,7 +15,15 @@ const H = "var(--ca-heading-font)";
  * Coach with a big speech bubble. `text` markup: "# Title" first line, blank line = new paragraph,
  * lines starting with "- " = bullet list.
  */
-export default function CoachPanel({
+export default function CoachPanel(props: ComponentProps<typeof Panel>) {
+  return (
+    <PhoneSlot name="coach">
+      <Panel {...props} />
+    </PhoneSlot>
+  );
+}
+
+function Panel({
   text,
   mood = "hello",
   hint,
@@ -36,9 +46,17 @@ export default function CoachPanel({
   // Faces are drawn up to 9/8 of avatarSize; a fixed box keeps the row stable and gives the tail something to point at.
   const box = Math.round(avatarSize * 1.125);
   const tail = Math.round(box / 2) - 9;
-  const [rowRef, reserve] = useGrowOnlyHeight();
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // board screen: a new text starts at its top
+    rootRef.current?.closest("[data-phone-coach]")?.scrollTo({ top: 0 });
+  }, [text]);
+  const [rowRef, grown] = useGrowOnlyHeight();
+  // Board screen: fixed place above the board; a long text scrolls in it while the coach stays in view
+  const onBoard = !!useContext(PhoneSlotsContext);
+  const reserve = onBoard ? 0 : grown;
   return (
-    <Box sx={{ containerType: "inline-size" }}>
+    <Box ref={rootRef} sx={{ containerType: "inline-size" }}>
     <Stack
       ref={rowRef}
       // never shrinks: a shorter text must not pull up what comes after the coach
@@ -49,23 +67,23 @@ export default function CoachPanel({
         flexDirection: "column",
         // Row: the reserved height sits on the row, the bubble only grows with its text and stays
         // centred next to the coach -> surrounding layout does not move when the text changes
-        [Q]: { flexDirection: "row", alignItems: "center", minHeight },
+        [Q]: { flexDirection: "row", alignItems: onBoard ? "flex-end" : "center", minHeight },
       }}
     >
-      <Box flexShrink={0} width={box} height={box} display="flex" alignItems="center" justifyContent="center">
+      <Box flexShrink={0} width={box} height={box} display="flex" alignItems="center" justifyContent="center" sx={onBoard ? { position: "sticky", bottom: 0 } : undefined}>
         <CoachAvatar style={coachStyle} mood={mood} customUrls={urls} size={avatarSize} />
       </Box>
       <Box
         sx={{
           position: "relative",
           flex: "0 0 auto",
-          [Q]: { flex: "1 1 200px", minHeight: 0, alignSelf: "center" },
+          [Q]: { flex: "1 1 200px", minHeight: 0, alignSelf: onBoard ? "flex-end" : "center" },
           minWidth: 0,
           alignSelf: "stretch",
           boxSizing: "border-box",
           minHeight,
-          px: 2.2,
-          py: 1.6,
+          px: onBoard ? 1.75 : 2.2,
+          py: onBoard ? 1.1 : 1.6,
           borderRadius: 2,
           backgroundColor: "#ffffff",
           color: "#312e2b",
@@ -79,7 +97,7 @@ export default function CoachPanel({
             borderColor: "transparent transparent #ffffff transparent",
             [Q]: {
               left: -9,
-              top: "calc(50% - 9px)",
+              top: onBoard ? "calc(100% - 36px)" : "calc(50% - 9px)",
               borderWidth: "9px 9px 9px 0",
               borderColor: "transparent #ffffff transparent transparent",
             },

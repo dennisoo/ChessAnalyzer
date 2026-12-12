@@ -6,6 +6,7 @@ import ClassificationTab from "@/sections/analysis/panelBody/classificationTab";
 import { boardAtom, evaluationProgressAtom, gameAtom, gameEvalAtom } from "@/sections/analysis/states";
 import {
   Box,
+  Button,
   Divider,
   Grid2 as Grid,
   Tab,
@@ -31,7 +32,8 @@ import { Icon } from "@/components/icon";
 import GraphTab from "@/sections/analysis/panelBody/graphTab";
 import { PageTitle } from "@/components/pageTitle";
 import RecentGames from "@/sections/analysis/recentGames";
-import { isPhone, phoneBarSx } from "@/lib/phone";
+import PhoneBoard from "@/sections/analysis/phoneBoard";
+import { isPhone } from "@/lib/phone";
 
 const boardHasMovesAtom = atom((get) => get(boardAtom).history().length > 0);
 
@@ -39,7 +41,7 @@ export default function GameAnalysis() {
   const theme = useTheme();
   const [tab, setTab] = useState(0);
   const isLg = useMediaQuery(theme.breakpoints.up("lg"));
-  // The phone shows the same review screens as the wide layout, only stacked under the board
+  // The phone shows the overview as a page and the board as a screen of its own (PhoneBoard)
   const phone = isPhone();
   const isLgOrGreater = isLg || phone;
 
@@ -119,7 +121,8 @@ export default function GameAnalysis() {
     >
       <PageTitle title="Chess Analyzer - Game Analysis" />
 
-      <Board />
+      {!phone && <Board />}
+      {phone && reviewStarted && <PhoneBoard title="Game Analysis" onBack={() => setReviewStarted(false)} />}
 
       <Grid
         container
@@ -151,14 +154,14 @@ export default function GameAnalysis() {
           <Box width="100%">
             {gameEval && (
               <ReviewHeader
-                showBack={reviewStarted}
+                showBack={reviewStarted && !phone}
                 onBack={() => setReviewStarted(false)}
               />
             )}
             {/* bleibt immer gemountet: nimmt Partien aus URL/Extension an */}
             <Box
               sx={{
-                display: gameEval && reviewStarted ? "none" : undefined,
+                display: gameEval && reviewStarted && !phone ? "none" : undefined,
               }}
             >
               <PanelHeader
@@ -172,8 +175,13 @@ export default function GameAnalysis() {
           <PanelToolBar key="review-panel-toolbar" />
         )}
 
-        {isLgOrGreater && gameEval && !reviewStarted && <ReviewOverview />}
-        {isLgOrGreater && gameEval && reviewStarted && <ReviewMoves />}
+        {isLgOrGreater && gameEval && (!reviewStarted || phone) && <ReviewOverview />}
+        {isLgOrGreater && gameEval && reviewStarted && !phone && <ReviewMoves />}
+        {phone && !gameEval && showMovesTab && (
+          <Button variant="outlined" fullWidth startIcon={<Icon icon="mdi:chess-pawn" height={22} />} onClick={() => setReviewStarted(true)}>
+            Open the board
+          </Button>
+        )}
 
         {!isLgOrGreater && !gameEval && <Divider sx={{ marginX: "5%" }} />}
         {!isLgOrGreater && !gameEval && (
@@ -241,7 +249,7 @@ export default function GameAnalysis() {
         )}
 
         {/* Mobil: Tabs wie bisher. Desktop ohne Analyse: Live-Analyse + Züge */}
-        {(!isLgOrGreater || !gameEval) && (
+        {!phone && (!isLgOrGreater || !gameEval) && (
           <>
             <GraphTab
               role="tabpanel"
@@ -266,9 +274,9 @@ export default function GameAnalysis() {
 
         {showRecent && <RecentGames />}
 
-        {isLgOrGreater && !gameEval && (
-          <Box width="100%" sx={phone ? { ...phoneBarSx, pt: 0.75 } : undefined}>
-            {!phone && <Divider sx={{ marginX: "5%", marginBottom: 1.5 }} />}
+        {isLg && !phone && !gameEval && (
+          <Box width="100%">
+            <Divider sx={{ marginX: "5%", marginBottom: 1.5 }} />
             <PanelToolBar key="review-panel-toolbar" />
           </Box>
         )}

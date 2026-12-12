@@ -13,6 +13,7 @@ import { weaknessFocusAtom } from "@/sections/home/weaknesses/states";
 import type { GameFeatures, Weakness } from "@/sections/home/weaknesses/types";
 import { useOpenLesson } from "../courses/states";
 import CoachPanel from "../coachPanel";
+import { PhoneSlot } from "@/components/phone/phoneScreen";
 import { BarBtn, BigBtn, PuzzleBoardSkeleton, TrainingLayout } from "../puzzleBoard";
 import { zScore, verdictOf, StationId } from "./progress";
 import { coachProgressAtom, toBaseline, useCoachActions } from "./states";
@@ -39,7 +40,7 @@ export default function CoachMode() {
         ? `# Collecting your games...\n\n${progress ? `${progress[0]} / ${progress[1]} games read.` : "This only takes long the first time."}`
         : "# Nothing to coach yet\n\nI need a few more analysed games to find a weakness. Analyse more games in the database.";
     return (
-      <TrainingLayout board={<PuzzleBoardSkeleton />}>
+      <TrainingLayout phone="page" board={<PuzzleBoardSkeleton />}>
         <CoachPanel text={text} mood="neutral" minHeight={90} />
         <NavLink href="/home?tab=weaknesses">
           <Button variant="outlined" color="inherit" component="span">
@@ -163,7 +164,7 @@ function CoachView({ w, ws, features }: { w: Weakness; ws: Weakness[]; features:
 
   if (!rec || !data || !state || !after) {
     return (
-      <TrainingLayout board={<CoachBoard pos={boardPos} />}>
+      <TrainingLayout phone="page" board={<CoachBoard pos={boardPos} />}>
         {header}
         <Skeleton variant="rounded" height={200} />
       </TrainingLayout>
@@ -228,10 +229,20 @@ function CoachView({ w, ws, features }: { w: Weakness; ws: Weakness[]; features:
 
   return (
     <TrainingLayout
+      // phone: only the own games need the board, the other stations are lists
+      phone={open === "games" && err ? "board" : "page"}
+      onBack={() => pick("overview")}
       board={<CoachBoard pos={boardPos} />}
       footer={
         <>
-          {open !== "overview" && <BarBtn label="Back to overview" icon="mdi:arrow-left" onClick={() => pick("overview")} />}
+          {isPhone() && open === "games" && err ? (
+            <>
+              <BarBtn label="Previous position" icon="mdi:chevron-left" disabled={!idx} onClick={() => setIdx(idx - 1)} />
+              <BarBtn label="Open game" icon="mdi:chart-line" onClick={() => router.push(`/?gameId=${err.dbId}&move=${err.ply}`)} />
+            </>
+          ) : (
+            open !== "overview" && <BarBtn label="Back to overview" icon="mdi:arrow-left" onClick={() => pick("overview")} />
+          )}
           <BigBtn onClick={primary.run}>{primary.label}</BigBtn>
         </>
       }
@@ -239,9 +250,13 @@ function CoachView({ w, ws, features }: { w: Weakness; ws: Weakness[]; features:
       {header}
       <Bar label="Progress" value={state.pct} right={`${pct} %`} />
       <Stepper items={items} open={open} onOpen={pick} />
-      <CoachPanel text={bubble.text} mood={bubble.mood} minHeight={110} />
+      {!(isPhone() && open === "games") && <CoachPanel text={bubble.text} mood={bubble.mood} minHeight={110} />}
       {open === "overview" && <OverviewBox w={w} />}
-      {open === "games" && <GamesBox errors={data.errors} idx={idx} onIdx={setIdx} />}
+      {open === "games" && (
+        <PhoneSlot name="coach">
+          <GamesBox errors={data.errors} idx={idx} onIdx={setIdx} />
+        </PhoneSlot>
+      )}
       {(open === "checkup" || (open === "overview" && (state.phase === "needGames" || state.phase === "checkup"))) && !(open === "checkup" && ready) && (
         <Bar label="New games" value={state.gamesNeeded ? Math.min(1, state.gamesAfter / state.gamesNeeded) : 0} right={`${Math.min(state.gamesAfter, state.gamesNeeded)} / ${state.gamesNeeded}`} />
       )}

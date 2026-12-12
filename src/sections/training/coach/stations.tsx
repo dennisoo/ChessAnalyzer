@@ -9,6 +9,7 @@ import { Box, Button, LinearProgress, Stack, Typography } from "@mui/material";
 import { Icon } from "@/components/icon";
 import NavLink from "@/components/NavLink";
 import Board from "@/components/board";
+import { isPhone } from "@/lib/phone";
 import { useScreenSize } from "@/hooks/useScreenSize";
 import { Color } from "@/types/enums";
 import type { Weakness } from "@/sections/home/weaknesses/types";
@@ -179,7 +180,8 @@ export function GamesBox({ errors, idx, onIdx }: { errors: ErrorPos[]; idx: numb
         ) : null}
         . Red arrow: your move. Green arrow: the better one.
       </Typography>
-      <Stack direction="row" gap={1} flexWrap="wrap">
+      {/* phone: these are in the bar below the board */}
+      <Stack direction="row" gap={1} flexWrap="wrap" display={isPhone() ? "none" : undefined}>
         <Button variant="outlined" color="inherit" disabled={idx === 0} onClick={() => onIdx(idx - 1)} startIcon={<Icon icon="mdi:chevron-left" />}>
           Previous
         </Button>

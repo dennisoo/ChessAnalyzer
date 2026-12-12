@@ -36,6 +36,7 @@ import { useCustomCoachImages } from "../analysis/review/customCoach";
 import { DEFAULT_ENGINE } from "@/constants";
 import { getTitleBarHeight } from "@/lib/desktop";
 import { isPhone } from "@/lib/phone";
+import { phoneBoardSize } from "@/components/phone/phoneScreen";
 import { PlayClock } from "./gameInProgress";
 import { PositionEval } from "@/types/eval";
 import { Arrow } from "react-chessboard/dist/chessboard/types";
@@ -303,7 +304,7 @@ export default function BoardContainer() {
     const width = screenSize.width;
     const height = screenSize.height;
 
-    if (isPhone()) return width;
+    if (isPhone()) return phoneBoardSize(80); // two player rows
 
     // 900 is the md layout breakpoint
     if (window?.innerWidth < 900) {
@@ -375,6 +376,7 @@ export default function BoardContainer() {
       showPlayerMoveIconAtom={training ? SHOW_MOVE_ICON_ATOM : undefined}
       extraArrows={hintArrows}
       gameEndAtom={playEndAtom}
+      phonePlayers
     />
     </Box>
   );

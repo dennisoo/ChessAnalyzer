@@ -82,6 +82,7 @@ export default function MatePatternTrainer({ theme }: { theme: string }) {
   const finished = status !== "yourMove";
   return (
     <TrainingLayout
+      phone={empty || error ? "page" : "overview"}
       footer={
         <>
           <BarBtn label="Retry" icon="mdi:restart" onClick={retry} disabled={!puzzle} />

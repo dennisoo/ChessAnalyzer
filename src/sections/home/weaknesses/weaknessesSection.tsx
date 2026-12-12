@@ -157,7 +157,7 @@ export default function WeaknessesSection({ username }: { username: string }) {
               <b>Not enough games yet?</b> A good place to start is the Beginner course: it teaches the tactics most games are decided by.
             </Typography>
             <NavLink href="/training?mode=courses&level=beginner">
-              <Button variant="contained" component="span" sx={{ ...GREEN, whiteSpace: "nowrap" }}>
+              <Button variant="contained" component="span" sx={{ ...GREEN, whiteSpace: isPhone() ? "normal" : "nowrap" }}>
                 Beginner course
               </Button>
             </NavLink>
@@ -426,7 +426,7 @@ function TrainButtons({ w, stats, compact }: { w: Weakness; stats: FixStats; com
       {stats.total > 0 ? (
         <Box>
           <NavLink href={fixHref(w.id)}>
-            <Button variant="contained" sx={{ ...GREEN, whiteSpace: "nowrap" }} startIcon={<Image src="/icons/sidebar/fix-mistakes.svg" alt="" width={24} height={24} />}>
+            <Button variant="contained" sx={{ ...GREEN, whiteSpace: isPhone() ? "normal" : "nowrap" }} startIcon={<Image src="/icons/sidebar/fix-mistakes.svg" alt="" width={24} height={24} />}>
               Fix your mistakes ({stats.total - stats.fixed} to fix)
             </Button>
           </NavLink>
@@ -437,7 +437,7 @@ function TrainButtons({ w, stats, compact }: { w: Weakness; stats: FixStats; com
       {alt && (
         <Box>
           <NavLink href={alt.href}>
-            <Button variant={stats.total > 0 ? "outlined" : "contained"} color="inherit" sx={stats.total > 0 ? { whiteSpace: "nowrap" } : { ...GREEN, whiteSpace: "nowrap" }}>
+            <Button variant={stats.total > 0 ? "outlined" : "contained"} color="inherit" sx={stats.total > 0 ? { whiteSpace: isPhone() ? "normal" : "nowrap" } : { ...GREEN, whiteSpace: isPhone() ? "normal" : "nowrap" }}>
               {alt.href.includes("mode=puzzles") ? "Train this with puzzles" : alt.label}
             </Button>
           </NavLink>
@@ -627,7 +627,7 @@ function WeaknessCard({ w, rank, pinned, onPin, stats, series, features }: { fea
       )}
       <Stack direction="row" gap={1} flexWrap="wrap" alignItems="center">
         <NavLink href={coach.href}>
-          <Button variant={coach.rec ? "outlined" : "contained"} color={coach.rec ? "inherit" : "primary"} component="span" sx={coach.rec ? { whiteSpace: "nowrap" } : { ...GREEN, whiteSpace: "nowrap" }} startIcon={<Image src="/icons/sidebar/coach.svg" alt="" width={24} height={24} />}>
+          <Button variant={coach.rec ? "outlined" : "contained"} color={coach.rec ? "inherit" : "primary"} component="span" sx={coach.rec ? { whiteSpace: isPhone() ? "normal" : "nowrap" } : { ...GREEN, whiteSpace: isPhone() ? "normal" : "nowrap" }} startIcon={<Image src="/icons/sidebar/coach.svg" alt="" width={24} height={24} />}>
             Coach me
           </Button>
         </NavLink>
@@ -683,7 +683,7 @@ function WeekPlan({ w, pinned, stats, onClear, week, due, features }: { features
         {pinned && <Button size="small" color="inherit" onClick={onClear}>Let the coach pick</Button>}
       </Stack>
 
-      <Box display="grid" gridTemplateColumns={{ xs: "1fr", md: "minmax(0,3fr) minmax(0,2fr)" }} gap={2}>
+      <Box display="grid" gridTemplateColumns={{ xs: "minmax(0, 1fr)", md: "minmax(0,3fr) minmax(0,2fr)" }} gap={2}>
         <Stack gap={1.2} p={2} sx={innerSx}>
           {goal > 0 ? (
             <>
@@ -705,13 +705,13 @@ function WeekPlan({ w, pinned, stats, onClear, week, due, features }: { features
               <Box>
                 {coach.rec && coach.label ? (
                   <NavLink href={coach.href}>
-                    <Button variant="contained" size="large" component="span" sx={{ ...GREEN, whiteSpace: "nowrap" }} startIcon={<Image src="/icons/sidebar/coach.svg" alt="" width={28} height={28} />}>
+                    <Button variant="contained" size="large" component="span" sx={{ ...GREEN, whiteSpace: isPhone() ? "normal" : "nowrap" }} startIcon={<Image src="/icons/sidebar/coach.svg" alt="" width={28} height={28} />}>
                       {coach.label}
                     </Button>
                   </NavLink>
                 ) : (
                   <NavLink href={fixHref(w.id)}>
-                    <Button variant="contained" size="large" sx={{ ...GREEN, whiteSpace: "nowrap" }} startIcon={<Image src="/icons/sidebar/fix-mistakes.svg" alt="" width={28} height={28} />}>
+                    <Button variant="contained" size="large" sx={{ ...GREEN, whiteSpace: isPhone() ? "normal" : "nowrap" }} startIcon={<Image src="/icons/sidebar/fix-mistakes.svg" alt="" width={28} height={28} />}>
                       {done === 0 ? "Start fixing" : left > 0 ? "Continue fixing" : "Fix more"}
                     </Button>
                   </NavLink>

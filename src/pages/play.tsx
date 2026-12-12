@@ -3,7 +3,8 @@ import Board from "@/sections/play/board";
 import GameInProgress from "@/sections/play/gameInProgress";
 import GameRecap from "@/sections/play/gameRecap";
 import GameSetup from "@/sections/play/gameSetup";
-import GameInfo from "@/sections/play/gameInfo";
+import GameInfo, { PhoneGameTitle, PhoneMoves } from "@/sections/play/gameInfo";
+import PhoneScreen from "@/components/phone/phoneScreen";
 import {
   coachLineAtom,
   gameAtom,
@@ -18,13 +19,42 @@ export default function Play() {
   const isGameInProgress = useAtomValue(isGameInProgressAtom);
   const hasMoves = useAtomValue(gameAtom).history().length > 0;
   const coachLine = useAtomValue(coachLineAtom);
-  const phone = isPhone();
+  const started = isGameInProgress || hasMoves;
+  const coach = (
+    <CoachPanel text={coachLine?.text ?? "Good luck!"} mood={coachLine?.mood ?? "neutral"} minHeight={90} avatarSize={72} />
+  );
+
+  // Phone: the setup is a page, the game itself a fixed screen
+  if (isPhone())
+    return (
+      <>
+        <PageTitle title="Chess Analyzer - Play" />
+        {started ? (
+          <PhoneScreen
+            title={<PhoneGameTitle />}
+            coach={<Box mt="auto">{coach}</Box>}
+            board={<Board />}
+            strip={<PhoneMoves />}
+            footer={
+              <>
+                <GameInProgress />
+                {!isGameInProgress && <GameRecap />}
+              </>
+            }
+          />
+        ) : (
+          <Box borderRadius={2} p={1.5} sx={{ background: "var(--ca-panel)", boxShadow: "0 4px 0 0 var(--ca-shadow)" }}>
+            <GameSetup />
+          </Box>
+        )}
+      </>
+    );
 
   return (
     <Stack
       direction="row"
       flexWrap="wrap"
-      gap={phone ? 1 : { xs: 4, md: 3 }}
+      gap={{ xs: 4, md: 3 }}
       justifyContent="center"
       // stretch: like the game review, the panel spans the whole board column
       alignItems="stretch"
@@ -46,19 +76,12 @@ export default function Play() {
       {/* md+: absolute, so the content never makes the row taller than the board column; it scrolls instead */}
       <Stack
         gap={2}
-        p={phone ? 1.5 : 2.5}
+        p={2.5}
         position={{ xs: "relative", md: "absolute" }}
-        sx={{ inset: { md: 0 }, overflowY: phone ? undefined : "auto" }}
+        sx={{ inset: { md: 0 }, overflowY: "auto" }}
       >
-        {(isGameInProgress || hasMoves) && (
-          <CoachPanel
-            text={coachLine?.text ?? "Good luck!"}
-            mood={coachLine?.mood ?? "neutral"}
-            minHeight={90}
-            avatarSize={72}
-          />
-        )}
-        {(isGameInProgress || hasMoves) && <GameInfo />}
+        {started && coach}
+        {started && <GameInfo />}
         {/* GameInProgress stays mounted (renders nothing when idle): it watches for the game end */}
         <GameInProgress />
         {!isGameInProgress && (hasMoves ? <GameRecap /> : <GameSetup />)}

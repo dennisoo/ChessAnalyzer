@@ -3,6 +3,8 @@ import { Box, Stack, Typography } from "@mui/material";
 import PrettyMoveSan from "@/components/prettyMoveSan";
 import { MoveClassification } from "@/types/enums";
 import { useAtomValue } from "jotai";
+import MoveStrip from "@/components/phone/moveStrip";
+import { PhoneTitle } from "@/components/phone/phoneScreen";
 import { useEffect, useRef } from "react";
 import {
   LEVELS,
@@ -42,6 +44,31 @@ function Chip({ icon, color, text }: { icon: string | IconifyIcon; color: string
   );
 }
 
+const levelLabel = (elo: number) => {
+  const level = LEVELS.find((l) => l.elo === elo);
+  return elo >= MAX_LEVEL_ELO ? "Max" : level ? `Level ${level.level} · ~${elo}` : `~${elo}`;
+};
+
+/** Phone: mode and level as the title of the game screen */
+export function PhoneGameTitle() {
+  const mode = useAtomValue(playModeAtom);
+  const elo = useAtomValue(engineEloAtom);
+  return (
+    <PhoneTitle>
+      {MODE_LABEL[mode]} · {levelLabel(elo)}
+    </PhoneTitle>
+  );
+}
+
+/** Phone: the moves in one line */
+export function PhoneMoves() {
+  const game = useAtomValue(gameAtom);
+  const training = useAtomValue(playModeAtom) === "training";
+  const ratings = useAtomValue(moveRatingsAtom);
+  const moves = game.history().map((san, i) => ({ san, color: i % 2 ? ("b" as const) : ("w" as const), moveNb: Math.floor(i / 2) + 1, rating: training ? ratings[i] : undefined }));
+  return <MoveStrip moves={moves} current={moves.length} />;
+}
+
 /** Mode / level / time control of the running game, plus the move list */
 export default function GameInfo() {
   const game = useAtomValue(gameAtom);
@@ -56,9 +83,7 @@ export default function GameInfo() {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
   }, [history.length]);
 
-  const level = LEVELS.find((l) => l.elo === elo);
-  const levelText =
-    elo >= MAX_LEVEL_ELO ? "Max" : level ? `Level ${level.level} · ~${elo}` : `~${elo}`;
+  const levelText = levelLabel(elo);
   const rows = Array.from({ length: Math.ceil(history.length / 2) }, (_, i) => i);
 
   const cell = (ply: number) => {

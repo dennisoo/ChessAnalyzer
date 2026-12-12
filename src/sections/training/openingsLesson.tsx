@@ -10,7 +10,8 @@ import { useScreenSize } from "@/hooks/useScreenSize";
 import { Color } from "@/types/enums";
 import { CoachMood } from "../analysis/review/coachFace";
 import CoachPanel from "./coachPanel";
-import { TrainingLayout, puzzleBoardSize, trainingTopAtom } from "./puzzleBoard";
+import { PhoneSlot, PhoneTitle } from "@/components/phone/phoneScreen";
+import { BarBtn, BigBtn, TrainingLayout, puzzleBoardSize, trainingTopAtom } from "./puzzleBoard";
 import InfoTabs, { AnalyzeButton, Bullets, SideBadge } from "./openingsInfo";
 import { familyOfLine } from "./openingsFamily";
 import { COACH_DONE, COACH_PRAISE, COACH_WRONG, OpeningLine } from "./openingLines";
@@ -243,8 +244,23 @@ export default function OpeningLesson({ line, stage, onStage, onBack, onLine, on
   const userColor = (line.color === "white" ? Color.White : Color.Black) as Color;
   const boardSize = puzzleBoardSize(screenSize, useAtomValue(trainingTopAtom));
 
+  const nextStage = stage !== "test" && !(stage === "practice" && courseNext);
   return (
     <TrainingLayout
+      footer={
+        isPhone() && result ? (
+          <>
+            <BarBtn label="Repeat" icon="mdi:restart" onClick={repeat} />
+            {nextStage ? (
+              <BigBtn onClick={() => onStage(stage === "learn" ? "practice" : "test")}>Next stage</BigBtn>
+            ) : courseNext ? (
+              <BigBtn onClick={courseNext.run}>Next</BigBtn>
+            ) : (
+              <BigBtn onClick={onBack}>Finish</BigBtn>
+            )}
+          </>
+        ) : undefined
+      }
       board={
         <Board
           id="OpeningsBoard"
@@ -258,6 +274,11 @@ export default function OpeningLesson({ line, stage, onStage, onBack, onLine, on
         />
       }
     >
+      {isPhone() && (
+        <PhoneSlot name="title">
+          <PhoneTitle>{line.name}</PhoneTitle>
+        </PhoneSlot>
+      )}
       {header}
       {readyKey === runKey && (
         <Run
@@ -474,6 +495,7 @@ function Run({ line, stage, seq, start, isSide, gameAtom, summary, onUi, onDone 
     <>
       <CoachPanel text={bubble} mood={coach.mood} hint={hint} minHeight={130} />
 
+      <PhoneSlot name="strip">
       <Stack gap={0.6}>
         <Stack direction="row" justifyContent="space-between">
           <Typography fontSize="0.75rem" fontWeight={700} sx={{ opacity: 0.7 }}>
@@ -498,12 +520,13 @@ function Run({ line, stage, seq, start, isSide, gameAtom, summary, onUi, onDone 
             />
           ))}
         </Stack>
-        {nextPlan && (
+        {nextPlan && !isPhone() && (
           <Typography fontSize="0.82rem" sx={{ opacity: 0.8 }}>
             <b>Idea:</b> {nextPlan}
           </Typography>
         )}
       </Stack>
+      </PhoneSlot>
 
       {(stage !== "test" || done) && <AnalyzeButton fen={game.fen()} />}
 

@@ -14,6 +14,8 @@ import {
   Typography,
 } from "@mui/material";
 import { Icon } from "@/components/icon";
+import PhoneScreen, { PhoneDrawer, PhoneTitle, PhoneTool, phoneBoardSize } from "@/components/phone/phoneScreen";
+import { useScreenSize } from "@/hooks/useScreenSize";
 import { CLASSIC_COLORS, getPieceImageUrl } from "@/constants";
 import { useAtomValue } from "jotai";
 import { BOARD_COLORS, boardColorAtom, pieceSetAtom } from "@/components/board/states";
@@ -65,10 +67,12 @@ const fenFromPlacement = (placement: Placement): string =>
 interface Props {
   initialFen: string;
   onApply: (fen: string) => void;
+  /** Phone: leaves the editor */
+  onBack?: () => void;
 }
 
 /** Stellungseditor: Figuren setzen/entfernen, Zugrecht, Rochade, FEN */
-export default function BoardEditor({ initialFen, onApply }: Props) {
+export default function BoardEditor({ initialFen, onApply, onBack }: Props) {
   const pieceSet = useAtomValue(pieceSetAtom);
   const boardColors = BOARD_COLORS[useAtomValue(boardColorAtom)] ?? BOARD_COLORS.green;
   const [placement, setPlacement] = useState<Placement>(() => placementFromFen(initialFen));
@@ -77,6 +81,8 @@ export default function BoardEditor({ initialFen, onApply }: Props) {
   const [tool, setTool] = useState<Tool>("wP");
   const [flipped, setFlipped] = useState(false);
   const [fenInput, setFenInput] = useState("");
+  const [more, setMore] = useState(false);
+  useScreenSize(); // phone: new board size after a resize
 
   const fen = useMemo(() => {
     // Rochaderechte nur behalten, wenn König und Turm noch stehen
@@ -124,15 +130,17 @@ export default function BoardEditor({ initialFen, onApply }: Props) {
   const toggleCastle = (flag: string) =>
     setCastling((c) => (c.includes(flag) ? c.replace(flag, "") : c.replace("-", "") + flag));
 
-  return (
-    <Stack gap={1.5} width="100%" sx={{ overflowY: "auto", pr: 0.5 }}>
+  const phone = isPhone();
+  const help = (
       <Typography fontSize="0.85rem" sx={{ opacity: 0.8 }}>
-        {isPhone()
+        {phone
           ? "Pick a piece, then tap squares to place it. Pick the eraser, then tap a piece to remove it."
           : "Pick a piece, then click squares to place it. Right-click removes a piece."}
       </Typography>
+  );
 
-      {/* Figuren-Palette */}
+  const palette = (
+    <>
       {(["w", "b"] as const).map((color) => (
         <Stack key={color} direction="row" gap={0.5}>
           {PIECES.map((p) => (
@@ -152,12 +160,15 @@ export default function BoardEditor({ initialFen, onApply }: Props) {
         </Stack>
       ))}
 
-      {/* Editor-Brett */}
+    </>
+  );
+
+  const grid = (
       <Box
         display="grid"
         gridTemplateColumns="repeat(8, 1fr)"
         // flexShrink 0: sonst staucht das Panel das Brett und die Felder werden rechteckig
-        sx={{ width: "100%", maxWidth: 400, aspectRatio: "1", flexShrink: 0, gridTemplateRows: "repeat(8, 1fr)", borderRadius: "4px", overflow: "hidden", alignSelf: "center" }}
+        sx={{ width: "100%", maxWidth: phone ? undefined : 400, aspectRatio: "1", flexShrink: 0, gridTemplateRows: "repeat(8, 1fr)", borderRadius: "4px", overflow: "hidden", alignSelf: "center" }}
       >
         {ranks.map((rank) =>
           files.map((file) => {
@@ -189,8 +200,10 @@ export default function BoardEditor({ initialFen, onApply }: Props) {
           })
         )}
       </Box>
+  );
 
-      <Stack direction="row" alignItems="center" gap={1} flexWrap="wrap">
+  const side = (
+      <Stack direction="row" alignItems="center" gap={1} flexWrap={phone ? "nowrap" : "wrap"}>
         <ToggleButtonGroup
           size="small"
           exclusive
@@ -209,6 +222,10 @@ export default function BoardEditor({ initialFen, onApply }: Props) {
           Flip
         </Button>
       </Stack>
+  );
+
+  const options = (
+    <>
 
       <Stack direction="row" flexWrap="wrap" columnGap={1}>
         {[
@@ -266,21 +283,61 @@ export default function BoardEditor({ initialFen, onApply }: Props) {
         {fen}
       </Typography>
 
-      {validation && (
+    </>
+  );
+
+  const error = validation && (
         <Typography fontSize="0.85rem" color="warning.main">
           {validation}
         </Typography>
-      )}
+  );
 
+  const apply = (
       <Button
         variant="contained"
         size="large"
         disabled={!!validation}
         onClick={() => onApply(fen)}
-        sx={{ mt: 0.5, fontWeight: 800 }}
+        sx={phone ? { flexGrow: 1, height: 48, fontWeight: 800 } : { mt: 0.5, fontWeight: 800 }}
       >
         Analyze this position
       </Button>
+  );
+
+  if (phone)
+    return (
+      <PhoneScreen
+        title={error || <PhoneTitle>Set up a position</PhoneTitle>}
+        onBack={onBack}
+        coach={
+          <Stack mt="auto" gap={0.75}>
+            {palette}
+          </Stack>
+        }
+        board={<Box width={phoneBoardSize(40)}>{grid}</Box>}
+        strip={<Box px={1} pt={1} pb={0.75}>{side}</Box>}
+        footer={
+          <>
+            <PhoneTool icon="mdi:dots-horizontal" label="More" active={more} onClick={() => setMore(true)} />
+            {apply}
+            <PhoneDrawer open={more} onClose={() => setMore(false)}>
+              {help}
+              {options}
+            </PhoneDrawer>
+          </>
+        }
+      />
+    );
+
+  return (
+    <Stack gap={1.5} width="100%" sx={{ overflowY: "auto", pr: 0.5 }}>
+      {help}
+      {palette}
+      {grid}
+      {side}
+      {options}
+      {error}
+      {apply}
     </Stack>
   );
 }

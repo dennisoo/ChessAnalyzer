@@ -4,7 +4,8 @@ import { useChessActions } from "@/hooks/useChessActions";
 import { useCallback } from "react";
 import { ToolbarButton } from "@/components/ToolbarButton";
 
-export default function NextMoveButton() {
+/** Next move of the loaded game; undefined at its end or inside a variation */
+export function useNextMove() {
   const { playMove: playBoardMove } = useChessActions(boardAtom);
   const game = useAtomValue(gameAtom);
   const board = useAtomValue(boardAtom);
@@ -35,12 +36,17 @@ export default function NextMoveButton() {
     }
   }, [isButtonEnabled, boardHistory, game, playBoardMove]);
 
+  return isButtonEnabled ? addNextGameMoveToBoard : undefined;
+}
+
+export default function NextMoveButton() {
+  const next = useNextMove();
   return (
     <ToolbarButton
       tooltip="Go to next move"
-      onClick={() => addNextGameMoveToBoard()}
+      onClick={() => next?.()}
       icon="ri:arrow-right-s-line"
-      disabled={!isButtonEnabled}
+      disabled={!next}
       iconHeight={30}
     />
   );

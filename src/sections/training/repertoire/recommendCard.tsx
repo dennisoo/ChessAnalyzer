@@ -172,7 +172,7 @@ export default function RecommendCard({ nav }: { nav: RecommendNav }) {
         {showAll ? "Hide coach openings" : `See all coach openings (${LEVEL_NAME[level]})`}
       </Button>
       {showAll && (
-        <Box display="grid" gridTemplateColumns="repeat(auto-fill, minmax(280px, 1fr))" gap={1.5}>
+        <Box display="grid" gridTemplateColumns="repeat(auto-fill, minmax(min(100%, 280px), 1fr))" gap={1.5}>
           {SLOTS.flatMap((s) => choicesFor(level, s)).map((c) => (
             <ChoiceCard key={c.id} c={c} onOpen={nav.line} />
           ))}

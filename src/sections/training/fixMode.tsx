@@ -24,7 +24,8 @@ import type { Weakness } from "@/sections/home/weaknesses/types";
 import { CoachMood } from "../analysis/review/coachFace";
 import { isPhone } from "@/lib/phone";
 import CoachPanel from "./coachPanel";
-import { BarBtn, BigBtn, PuzzleBoardSkeleton, ToMoveBanner, TrainingLayout } from "./puzzleBoard";
+import { PhoneSlot } from "@/components/phone/phoneScreen";
+import { BarBtn, BigBtn, PuzzleBoardSkeleton, ToMoveBanner, TrainingLayout, useBoardShown } from "./puzzleBoard";
 import { dropText, explain, MOTIF_HINT, word } from "./explainIdea";
 import { plannedUserMoves } from "./ideaWords";
 import { usePlayOut } from "./playOutRun";
@@ -127,7 +128,7 @@ ${positions.length ? `You went through ${positions.length} position${positions.l
       </>
     );
     return (
-      <TrainingLayout board={<PuzzleBoardSkeleton />}>
+      <TrainingLayout phone="page" board={<PuzzleBoardSkeleton />}>
         <BackToCoach />
         {header}
         {positions === undefined && account ? <Skeleton variant="rounded" height={18} /> : null}
@@ -186,8 +187,12 @@ function FixRun({ pos, weakness, header, count, onKeep, onNext, onRetry }: RunPr
     },
   });
 
-  // Show the move from the game first, then take it back
+  // Show the move from the game first, then take it back (phone: once the board is open)
+  const boardShown = useBoardShown();
+  const [started, setStarted] = useState(boardShown);
+  if (boardShown && !started) setStarted(true);
   useEffect(() => {
+    if (!started) return;
     const g = new Chess(pos.fen);
     let last;
     try {
@@ -208,7 +213,7 @@ function FixRun({ pos, weakness, header, count, onKeep, onNext, onRetry }: RunPr
       setTimeout(() => setPhase("play"), 2300),
     ];
     return () => ts.forEach(clearTimeout);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [started]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const motif = useMemo(() => detectMotif(pos.fen, idea.pv, idea.mate), [pos.fen, idea]);
   let coach: { text: string; mood: CoachMood };
@@ -243,6 +248,7 @@ function FixRun({ pos, weakness, header, count, onKeep, onNext, onRetry }: RunPr
 
   return (
     <TrainingLayout
+      phone="overview"
       footer={
         <>
           <BarBtn label="Hint" icon="mdi:lightbulb-on-outline" onClick={() => setHint(true)} disabled={hint || done || k > 0 || phase !== "play"} />
@@ -253,7 +259,7 @@ function FixRun({ pos, weakness, header, count, onKeep, onNext, onRetry }: RunPr
           </Box>
           <BarBtn label="Show solution" icon="mdi:eye-outline" onClick={showSolution} disabled={done || phase !== "play"} />
           <BarBtn label="Replay your game move" icon="mdi:history" onClick={onRetry} disabled={phase === "preview"} />
-          <BigBtn onClick={onNext}>{done ? "Next position" : "Skip"}</BigBtn>
+          <BigBtn onClick={onNext}>{!done ? "Skip" : isPhone() ? "Next" : "Next position"}</BigBtn>
         </>
       }
       board={
@@ -266,10 +272,16 @@ function FixRun({ pos, weakness, header, count, onKeep, onNext, onRetry }: RunPr
       <Typography fontSize="0.85rem" sx={{ opacity: 0.85 }}>
         Your game{pos.time ? ` from ${new Date(pos.time).toLocaleDateString()}` : ""}, move {Math.ceil(pos.ply / 2)}
       </Typography>
-      <Box order={isPhone() ? -1 : undefined}>
-        <CoachPanel text={coach.text} mood={coach.mood} minHeight={110} />
-      </Box>
-      {result}
+      <CoachPanel text={coach.text} mood={coach.mood} minHeight={110} />
+      {isPhone() ? (
+        <PhoneSlot name="strip">
+          <Typography fontWeight={800} fontSize="0.9rem" color={!done ? undefined : credit === 1 ? GREEN : credit ? "#e6b422" : "#e5624d"}>
+            {!done ? `${count.fixed} of ${count.total} positions fixed` : credit === 1 ? "Fixed! Full credit." : credit ? "Half credit, nearly the best play." : "Not solved, it stays in your queue."}
+          </Typography>
+        </PhoneSlot>
+      ) : (
+        result
+      )}
       <Stack gap={0.6}>
         <Typography fontSize="0.85rem" sx={{ opacity: 0.8 }}>
           {count.fixed} of {count.total} positions fixed

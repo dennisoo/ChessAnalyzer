@@ -40,7 +40,7 @@ export default function PlayerHeader({ color, player, gameAtom, hideCapturedPiec
       justifyContent="space-between"
       alignItems="center"
       size={12}
-      sx={isPhone() ? { flexWrap: "nowrap", gap: 1, background: "var(--ca-panel)", borderRadius: 1 } : undefined}
+      sx={isPhone() ? { flexWrap: "nowrap", gap: 1 } : undefined}
     >
       <Stack direction="row" minWidth={0} flexShrink={1}>
         {player.avatar ?? <PlayerAvatar src={player.avatarUrl} name={player.name} size={isPhone() ? 32 : 40} radius={4} />}

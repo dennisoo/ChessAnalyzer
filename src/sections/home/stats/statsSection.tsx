@@ -633,7 +633,7 @@ function OpeningsCard({
       </CardTitle>
       <Box
         display="grid"
-        gridTemplateColumns={{ xs: "1fr", md: "1fr 1fr" }}
+        gridTemplateColumns={{ xs: "minmax(0, 1fr)", md: "1fr 1fr" }}
         gap={2.5}
         px={2.5}
         pb={canExpand ? 0.5 : 2.2}
@@ -783,7 +783,7 @@ function WeaknessCard({
               key={`${w.color}-${w.name}`}
               display="grid"
               gridTemplateColumns={{
-                xs: "1fr",
+                xs: "minmax(0, 1fr)",
                 sm: "minmax(0,1fr) 9rem 8.5rem",
               }}
               alignItems="center"

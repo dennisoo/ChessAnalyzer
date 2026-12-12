@@ -13,6 +13,9 @@ import { useBoardRect } from "@/hooks/useBoardRect";
 import { uciMoveParams } from "@/lib/chess";
 import { getTitleBarHeight } from "@/lib/desktop";
 import { isPhone, phoneBarSx } from "@/lib/phone";
+import PhoneScreen, { PhoneDrawer, PhoneSlot, PhoneSlots, PhoneSlotsContext, PhoneTitle, phoneBoardSize } from "@/components/phone/phoneScreen";
+import { useRouter } from "next/router";
+import { trainingLabel } from "./trainingNav";
 import { playPuzzleFailedSound, playPuzzleSolvedSound } from "@/lib/sounds";
 import { Color, MoveClassification } from "@/types/enums";
 import { REFUTE_COLOR, REFUTE_SHOW_MS } from "./courses/refutation";
@@ -392,7 +395,7 @@ const GREEN = "#81b64c";
 /** Brettgröße der Trainingsseiten; 900 ist der md-Layout-Breakpoint (wie play/board.tsx) */
 export const puzzleBoardSize = (screenSize: { width: number; height: number }, top: number) =>
   isPhone()
-    ? screenSize.width
+    ? phoneBoardSize()
     : window.innerWidth < 900
     ? Math.min(screenSize.width, screenSize.height - 150)
     : // Same proportions as Game Analysis (520px panel, 24px gap, 48px left where analysis has its eval bar);
@@ -427,15 +430,117 @@ export function PuzzleBoardSkeleton() {
   );
 }
 
-export function TrainingLayout({
-  board,
-  children,
-  footer,
-}: {
+interface LayoutProps {
   board: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
-}) {
+  /**
+   * Phone only. "board" (default): the board screen right away, the panel behind its info button.
+   * "overview": the panel as a page, its Start button opens the board screen. "page": no board at all.
+   */
+  phone?: "board" | "overview" | "page";
+  /** Phone: the panel has nothing to show besides coach, title and buttons */
+  noDetails?: boolean;
+  /** Phone: back arrow of the board screen; default: the overview, else the previous page */
+  onBack?: () => void;
+}
+
+/** Phone: the board screen of an "overview" layout is open (reset by the training page) */
+export const phoneBoardOpenAtom = atom(false);
+
+/** The board is on screen: on the phone only after Start (timers and autoplay wait for it) */
+export const useBoardShown = () => {
+  const open = useAtomValue(phoneBoardOpenAtom);
+  return !isPhone() || open;
+};
+
+function PhoneTraining({ board, children, footer, phone = "board", noDetails, onBack }: LayoutProps) {
+  const label = trainingLabel(useRouter().query.mode);
+  const [open, setOpen] = useAtom(phoneBoardOpenAtom);
+  const [details, setDetails] = useState(false);
+  const [slots, setSlots] = useState<PhoneSlots>({});
+  const refs = useMemo(() => {
+    const ref = (name: keyof PhoneSlots) => (el: HTMLElement | null) => setSlots((s) => ({ ...s, [name]: el }));
+    return { title: ref("title"), coach: ref("coach"), strip: ref("strip"), footer: ref("footer") };
+  }, []);
+  // mounted with the first opening, then kept: going back to the overview does not reset the exercise
+  const opened = useRef(false);
+  if (open) opened.current = true;
+  const overview = phone === "overview";
+
+  const page = (bar?: ReactNode) => (
+    <Box borderRadius={2} sx={{ background: "var(--ca-panel)", boxShadow: "0 4px 0 0 var(--ca-shadow)" }}>
+      <Stack p={1.5} gap={1.5}>
+        {children}
+      </Stack>
+      {bar && (
+        <Stack direction="row" alignItems="center" gap={1} p={1} sx={{ ...phoneBarSx, borderRadius: "0 0 8px 8px" }}>
+          {bar}
+        </Stack>
+      )}
+    </Box>
+  );
+  if (phone === "page") return page(footer);
+
+  // empty slot: the fallback next to it shows
+  const slotSx = { "&:empty": { display: "none" }, "&:not(:empty) + .fallback": { display: "none" } };
+  return (
+    <PhoneSlotsContext.Provider value={slots}>
+      {overview && page(<BigBtn onClick={() => setOpen(true)}>{opened.current ? "Continue" : "Start"}</BigBtn>)}
+      {(!overview || opened.current) && (
+        <PhoneScreen
+          hidden={overview && !open}
+          onBack={onBack ?? (overview ? () => setOpen(false) : undefined)}
+          title={
+            <>
+              <Box ref={refs.title} sx={slotSx} />
+              <Box className="fallback">
+                <PhoneTitle>{label}</PhoneTitle>
+              </Box>
+            </>
+          }
+          actions={
+            !overview &&
+            !noDetails && (
+              <IconButton aria-label="Details" onClick={() => setDetails(true)}>
+                <Icon icon="mdi:information-outline" height={26} />
+              </IconButton>
+            )
+          }
+          coach={<Stack ref={refs.coach} mt="auto" py={0.5} gap={1} />}
+          board={board}
+          strip={<Box ref={refs.strip} px={1.5} sx={slotSx} />}
+          footer={
+            footer ?? (
+              <>
+                <Stack ref={refs.footer} direction="row" gap={1} flex={1} sx={slotSx} />
+                <Stack className="fallback" direction="row" flex={1}>
+                  {!overview && !noDetails && (
+                    <Button fullWidth variant="outlined" onClick={() => setDetails(true)}>
+                      Details
+                    </Button>
+                  )}
+                </Stack>
+              </>
+            )
+          }
+        />
+      )}
+      {/* mounted while closed: part of the exercise logic lives in the panel */}
+      {!overview && (
+        <PhoneDrawer open={details} onClose={() => setDetails(false)} keepMounted>
+          {children}
+        </PhoneDrawer>
+      )}
+    </PhoneSlotsContext.Provider>
+  );
+}
+
+export function TrainingLayout(props: LayoutProps) {
+  return isPhone() ? <PhoneTraining {...props} /> : <PanelLayout {...props} />;
+}
+
+function PanelLayout({ board, children, footer }: LayoutProps) {
   const rowRef = useRef<HTMLDivElement>(null);
   const [top, setTop] = useAtom(trainingTopAtom);
   // layout effect: a changed offset re-renders the board size before anything is painted
@@ -443,24 +548,6 @@ export function TrainingLayout({
     const y = Math.round(rowRef.current?.getBoundingClientRect().top ?? top);
     if (y !== top) setTop(y);
   });
-  // Phone: board, then the content in page flow, then the actions always in thumb reach
-  if (isPhone())
-    return (
-      <Stack ref={rowRef} gap={0.5}>
-        {board}
-        <Box borderRadius={2} sx={{ background: "var(--ca-panel)", boxShadow: "0 4px 0 0 var(--ca-shadow)" }}>
-          <Stack p={1} gap={1.25}>
-            {children}
-          </Stack>
-          {footer && (
-            <Stack direction="row" alignItems="center" gap={1} p={1} sx={{ ...phoneBarSx, borderRadius: "0 0 8px 8px" }}>
-              {footer}
-            </Stack>
-          )}
-        </Box>
-      </Stack>
-    );
-
   return (
     // centred like Game Analysis; stretch: the panel spans the whole board column (both name rows included)
     <Box ref={rowRef} display="flex" flexWrap="wrap" gap={{ xs: 4, md: 3 }} justifyContent="center" alignItems="stretch">
@@ -501,14 +588,15 @@ export function TrainingLayout({
 export function ToMoveBanner({ color, aside }: { color?: "White" | "Black"; aside?: ReactNode }) {
   const phone = isPhone();
   return (
+    <PhoneSlot name="title">
     <Stack
       direction="row"
       alignItems="center"
-      justifyContent="center"
-      gap={1.5}
-      px={phone ? 1.5 : 2}
-      py={phone ? 0.5 : 1.8}
-      sx={{ bgcolor: "rgba(0,0,0,0.3)", borderRadius: 2, order: phone ? -2 : undefined, mx: phone ? 0 : -1, mt: phone ? 0 : -1 }}
+      justifyContent={phone ? undefined : "center"}
+      gap={phone ? 1 : 1.5}
+      px={phone ? 0 : 2}
+      py={phone ? 0 : 1.8}
+      sx={phone ? undefined : { bgcolor: "rgba(0,0,0,0.3)", borderRadius: 2, mx: -1, mt: -1 }}
     >
       {color ? (
         <>
@@ -526,8 +614,9 @@ export function ToMoveBanner({ color, aside }: { color?: "White" | "Black"; asid
       ) : (
         <Skeleton width={140} height={26} />
       )}
-      {phone && aside && <Box ml="auto">{aside}</Box>}
+      {phone && aside && <Box ml="auto" pr={1}>{aside}</Box>}
     </Stack>
+    </PhoneSlot>
   );
 }
 

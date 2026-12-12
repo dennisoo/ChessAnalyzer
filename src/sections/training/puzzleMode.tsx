@@ -6,9 +6,10 @@ import { Box, Chip, LinearProgress, MenuItem, Select, Stack, Typography } from "
 import { Icon } from "@/components/icon";
 import { Chess } from "chess.js";
 import { uciMoveParams } from "@/lib/chess";
-import PuzzleBoard, { BarBtn, BigBtn, MoveInfo, PuzzleBoardSkeleton, PuzzleStatus, ToMoveBanner, TrainingLayout, coachForMove } from "./puzzleBoard";
+import PuzzleBoard, { BarBtn, BigBtn, MoveInfo, PuzzleBoardSkeleton, PuzzleStatus, ToMoveBanner, TrainingLayout, coachForMove, phoneBoardOpenAtom, useBoardShown } from "./puzzleBoard";
 import { isPhone } from "@/lib/phone";
 import CoachPanel from "./coachPanel";
+import { PhoneSlot } from "@/components/phone/phoneScreen";
 import { PackManifest, Puzzle, PuzzleFocus, humanizeTheme, isPuzzleValid, loadPackManifest, loadPuzzlePool, pickPuzzle, pickPuzzleWhere } from "./puzzles";
 import { FAMILIES } from "./openingsFamily";
 import { STRUCTURE_LABELS } from "../home/weaknesses/structure";
@@ -175,13 +176,19 @@ export default function PuzzleMode() {
   }, [qid, puzzles, next]);
 
   const finished = status !== "yourMove";
+  const shown = useBoardShown();
+  // Phone: a certain puzzle (?id=) opens on the board right away
+  const openBoard = useSetAtom(phoneBoardOpenAtom);
+  useEffect(() => {
+    if (qid) openBoard(true);
+  }, [qid, openBoard]);
 
   // Puzzle-Timer
   useEffect(() => {
-    if (!puzzle || finished) return;
+    if (!puzzle || finished || !shown) return;
     const t = setInterval(() => setElapsed((s) => s + 1), 1000);
     return () => clearInterval(t);
-  }, [puzzle, finished, attempt]);
+  }, [puzzle, finished, attempt, shown]);
 
   // Nur ein bewerteter Versuch pro Puzzle; mit Hinweis/Retry unbewertet
   const onResult = useCallback(
@@ -261,6 +268,7 @@ export default function PuzzleMode() {
 
   return (
     <TrainingLayout
+      phone="overview"
       board={
         puzzle ? (
           <PuzzleBoard
@@ -333,9 +341,25 @@ export default function PuzzleMode() {
 
       {themeLesson && <Chip clickable label={`Learn this: ${themeLesson.title}`} onClick={() => openLesson(themeLesson.id)} sx={{ alignSelf: "flex-start", fontWeight: 700 }} />}
 
-      <Box order={isPhone() ? -1 : undefined}>
-        <CoachPanel text={coach.text} mood={coach.mood} minHeight={90} />
-      </Box>
+      <CoachPanel text={coach.text} mood={coach.mood} minHeight={90} />
+      {isPhone() && (
+        <PhoneSlot name="strip">
+          <Stack direction="row" justifyContent="space-between">
+            <Typography fontWeight={800} fontSize="0.95rem">
+              Rating {Math.round(stats.rating)}
+              {result && (
+                <Box component="span" ml={0.75} color={result.delta >= 0 ? GREEN : "#fa412d"}>
+                  {result.delta >= 0 ? "+" : ""}
+                  {result.delta}
+                </Box>
+              )}
+            </Typography>
+            <Typography fontWeight={800} fontSize="0.95rem">
+              Streak {streak}
+            </Typography>
+          </Stack>
+        </PhoneSlot>
+      )}
 
       <Stack direction="row" alignItems="center" justifyContent="space-between">
         <Stack direction="row" alignItems="baseline" gap={1}>

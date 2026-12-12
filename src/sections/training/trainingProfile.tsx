@@ -66,7 +66,7 @@ export default function TrainingProfile() {
         borderRadius: 2,
         display: "grid",
         gap: 2.5,
-        gridTemplateColumns: { xs: "1fr", md: "minmax(260px, 1fr) 1.4fr" },
+        gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(260px, 1fr) 1.4fr" },
         alignItems: "center",
       }}
     >

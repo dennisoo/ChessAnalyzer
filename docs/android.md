@@ -5,7 +5,7 @@ It has its own app id (`io.github.dennisoo.chessanalyzer.android`), its own scri
 
 - **Engine:** the official Stockfish 19 build for Android (ARM64), packaged as a native library and started as a separate process by `EngineProcess.java`. `scripts/android-engine.mjs` downloads it once and checks its SHA-256.
 - **Bridge:** `assets/bridge.js` offers the page the same `window.chessAnalyzerDesktop` object as `electron/preload.cjs`, backed by `ChessNativePlugin.java`. Asset packs and coaches are imported as ZIP files and unpacked by `UserFolders.java` into private app storage; they are never part of the APK.
-- **Phone layout:** only where `isPhone()` in `src/lib/phone.ts` is true: in the Android app, or in a browser narrower than 600 px. Never in the Windows app.
+- **Phone layout:** only where `isPhone()` in `src/lib/phone.ts` is true: in the Android app, or in a browser narrower than 600 px. Never in the Windows app. Every page with a board is one full screen that does not scroll (`PhoneScreen` in `src/components/phone/`), opened from a scrolling overview page. `PhoneSlot` moves panel parts onto that screen and changes nothing on desktop.
 - **Requirements:** Android 10 or newer, 64-bit ARM.
 
 ## Build

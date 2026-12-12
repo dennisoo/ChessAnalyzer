@@ -8,12 +8,13 @@ import { formatMoveTime, getMoveTimes } from "@/lib/moveTimes";
 // Brett-Züge nur, wenn keine Partie geladen ist; sonst rendert die Liste bei jedem Schritt komplett neu
 const boardMovesAtom = atom((get) => (get(gameAtom).history().length ? "" : get(boardAtom).history().join(" ")));
 
-export default function MovesPanel({ size = 6 }: { size?: number }) {
+/** Moves of the loaded game, else of the board, in rows of two */
+export function useMoveRows() {
   const game = useAtomValue(gameAtom);
   const boardMoves = useAtomValue(boardMovesAtom);
   const gameEval = useAtomValue(gameEvalAtom);
 
-  const gameMoves = useMemo(() => {
+  return useMemo(() => {
     const gameHistory = game.history();
     const boardHistory = boardMoves ? boardMoves.split(" ") : [];
     const history = gameHistory.length ? gameHistory : boardHistory;
@@ -37,6 +38,10 @@ export default function MovesPanel({ size = 6 }: { size?: number }) {
     for (let i = 0; i < padded.length; i += 2) moves.push({ moves: [padded[i], padded[i + 1]], moveNb: firstNb + i / 2 });
     return moves;
   }, [game, boardMoves, gameEval]);
+}
+
+export default function MovesPanel({ size = 6 }: { size?: number }) {
+  const gameMoves = useMoveRows();
 
   if (!gameMoves?.length) return null;
 

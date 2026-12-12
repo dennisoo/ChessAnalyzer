@@ -5,6 +5,8 @@ import { Arrow } from "react-chessboard/dist/chessboard/types";
 import Board from "@/components/board";
 import { useScreenSize } from "@/hooks/useScreenSize";
 import { Color } from "@/types/enums";
+import { isPhone } from "@/lib/phone";
+import { phoneBoardSize } from "@/components/phone/phoneScreen";
 import type { ArrowPair } from "../types";
 import { puzzleBoardSize, trainingTopAtom } from "../../puzzleBoard";
 
@@ -27,6 +29,7 @@ export function StepBoard({
   arrows,
   marks,
   orientation,
+  phoneExtra = 0,
 }: {
   fen: string;
   gameAtom: PrimitiveAtom<Chess>;
@@ -35,8 +38,11 @@ export function StepBoard({
   marks?: (string | [string, string])[];
   /** Default: the side to move */
   orientation?: Color;
+  /** Phone: smaller board by this height (answers above it) */
+  phoneExtra?: number;
 }) {
-  const boardSize = puzzleBoardSize(useScreenSize(), useAtomValue(trainingTopAtom));
+  const size = puzzleBoardSize(useScreenSize(), useAtomValue(trainingTopAtom));
+  const boardSize = isPhone() ? phoneBoardSize(phoneExtra) : size;
   const color = colorOf(fen);
   return (
     <Board

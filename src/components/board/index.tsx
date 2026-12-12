@@ -49,6 +49,8 @@ export interface Props {
   markSquares?: (string | [string, string])[];
   /** Geschlagene Figuren/Material in den Spielerzeilen ausblenden */
   hideCapturedPieces?: boolean;
+  /** Phone: show the player rows (clocks), they are left out by default */
+  phonePlayers?: boolean;
   /** Dauer der Figurenanimation in ms (0 = Stellung springt sofort) */
   animationDuration?: number;
   /** Spielende ohne Brettregel (Aufgabe/Zeit/Remis) für das Game-Over-Abzeichen */
@@ -91,12 +93,14 @@ export default function Board({
   extraArrows,
   markSquares,
   hideCapturedPieces = false,
+  phonePlayers = false,
   animationDuration = 150,
   gameEndAtom,
 }: Props) {
   const boardRef = useRef<HTMLDivElement>(null);
-  // Phone: flat eval bar above the board instead of beside it, so the board gets the full width
+  // Phone: thin eval bar, player rows only where asked for, so the board gets nearly the full width
   const phone = isPhone();
+  const playerRows = !phone || phonePlayers;
   const game = useAtomValue(gameAtom);
 
   // Brett-Höhe live verfolgen, damit die Eval-Bar beim Vergrößern/Verkleinern mitwächst
@@ -602,8 +606,7 @@ export default function Board({
       container
       justifyContent="center"
       alignItems="center"
-      wrap={phone ? "wrap" : "nowrap"}
-      rowGap={phone ? 0.75 : undefined}
+      wrap="nowrap"
       width={boardSize}
       // Koordinaten, Namen etc. nicht markierbar, Figuren nicht ziehbar wie Bilder
       sx={{
@@ -616,7 +619,7 @@ export default function Board({
       {showEvaluationBar && (
         <EvaluationBar
           height={boardHeight || boardSize || 400}
-          flat={phone}
+          thin={phone}
           boardOrientation={boardOrientation}
           currentPositionAtom={currentPositionAtom}
         />
@@ -627,15 +630,15 @@ export default function Board({
         rowGap={phone ? 0.75 : 1.5}
         justifyContent="center"
         alignItems="center"
-        paddingLeft={phone ? 0 : { xs: 0.5, sm: showEvaluationBar ? 2 : 0 }}
-        size={phone ? 12 : "grow"}
+        paddingLeft={phone ? (showEvaluationBar ? 0.25 : 0) : { xs: 0.5, sm: showEvaluationBar ? 2 : 0 }}
+        size="grow"
       >
-        <PlayerHeader
+        {playerRows && <PlayerHeader
           color={boardOrientation === Color.White ? Color.Black : Color.White}
           gameAtom={gameAtom}
           player={boardOrientation === Color.White ? blackPlayer : whitePlayer}
           hideCapturedPieces={hideCapturedPieces}
-        />
+        />}
 
         <Grid
           container
@@ -703,12 +706,12 @@ export default function Board({
           </div>
         </Grid>
 
-        <PlayerHeader
+        {playerRows && <PlayerHeader
           color={boardOrientation}
           gameAtom={gameAtom}
           player={boardOrientation === Color.White ? whitePlayer : blackPlayer}
           hideCapturedPieces={hideCapturedPieces}
-        />
+        />}
       </Grid>
     </Grid>
   );

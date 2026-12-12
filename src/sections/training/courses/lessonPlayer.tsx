@@ -113,7 +113,7 @@ function Summary({ lesson, points, retry, back }: { lesson: Lesson; points: numb
   const href = (l: string) => `/training?mode=courses&lesson=${l}`;
   const text = `# ${passed ? "Lesson passed" : "Not passed yet"}\n\nYou scored ${Math.round(score * 100)} % (${points.reduce((a, b) => a + b, 0)} of ${total} points). ${passed ? "" : `You need ${Math.round(PASS * 100)} % to pass, so try again.`}`;
   return (
-    <TrainingLayout board={<PuzzleBoardSkeleton />}>
+    <TrainingLayout phone="page" board={<PuzzleBoardSkeleton />}>
       <BackToCoach />
       <Typography fontFamily={H} fontWeight={800} fontSize="1.3rem">
         {lesson.title} · Summary

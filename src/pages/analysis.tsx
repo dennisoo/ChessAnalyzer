@@ -23,7 +23,10 @@ import CoachBubble from "@/sections/analysis/review/coachBubble";
 import BoardEditor from "@/sections/analysisBoard/boardEditor";
 import OpeningExplorer from "@/sections/analysisBoard/openingExplorer";
 import { toolbarTilesSx } from "@/sections/analysis/review/reviewMoves";
-import { isPhone, phoneBarSx } from "@/lib/phone";
+import PhoneBoard from "@/sections/analysis/phoneBoard";
+import { isPhone } from "@/lib/phone";
+
+const EMPTY_TEXT = "Make a move on the board or pick one from the Explorer. Stockfish will tell you what it thinks.";
 
 type PanelTab = "analysis" | "explorer" | "setup";
 
@@ -33,7 +36,6 @@ let reviewSnapshot: { game: Chess; board: Chess; gameEval: unknown; orientation:
 export default function AnalysisBoardPage() {
   const theme = useTheme();
   const isLg = useMediaQuery(theme.breakpoints.up("lg"));
-  const phone = isPhone();
   const store = useStore();
   const [tab, setTab] = useState<PanelTab>("analysis");
   const [ready, setReady] = useState(false);
@@ -96,10 +98,22 @@ export default function AnalysisBoardPage() {
       </Grid>
     );
 
+  if (isPhone())
+    return (
+      <>
+        <PageTitle title="Chess Analyzer - Sandbox" />
+        {tab === "setup" ? (
+          <BoardEditor key={board.fen()} initialFen={board.fen()} onApply={applyPosition} onBack={() => setTab("analysis")} />
+        ) : (
+          <PhoneBoard title="Sandbox" emptyText={EMPTY_TEXT} onSetup={() => setTab("setup")} />
+        )}
+      </>
+    );
+
   return (
     <Grid
       container
-      gap={phone ? 1 : 3}
+      gap={3}
       justifyContent="center"
       alignItems="start"
       wrap={isLg ? "nowrap" : "wrap"}
@@ -117,7 +131,7 @@ export default function AnalysisBoardPage() {
           background: "var(--ca-panel)",
           boxShadow: "0 4px 0 0 var(--ca-shadow)", border: "1px solid var(--ca-border)",
           borderRadius: 2,
-          p: phone ? 1.25 : 2,
+          p: 2,
           gap: 1.5,
         }}
       >
@@ -134,9 +148,9 @@ export default function AnalysisBoardPage() {
 
         {tab === "analysis" && (
           <>
-            <CoachBubble emptyText="Make a move on the board or pick one from the Explorer. Stockfish will tell you what it thinks." />
+            <CoachBubble emptyText={EMPTY_TEXT} />
             <EngineLines size={12} />
-            <Box flexGrow={1} minHeight={0} maxHeight={phone ? 220 : undefined} display="flex" overflow="hidden">
+            <Box flexGrow={1} minHeight={0} display="flex" overflow="hidden">
               <MovesPanel size={12} />
             </Box>
           </>
@@ -154,7 +168,7 @@ export default function AnalysisBoardPage() {
         )}
 
         {tab !== "setup" && (
-          <Box sx={phone ? { ...toolbarTilesSx, ...phoneBarSx, py: 1 } : toolbarTilesSx}>
+          <Box sx={toolbarTilesSx}>
             <PanelToolBar />
           </Box>
         )}

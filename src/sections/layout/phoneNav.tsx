@@ -57,6 +57,12 @@ const handleBack = (): boolean => {
     );
     return true;
   }
+  // board screen: same as its back arrow (e.g. from the board to the overview)
+  const back = document.querySelector<HTMLElement>("[data-phone-back]");
+  if (back) {
+    back.click();
+    return true;
+  }
   if (window.location.pathname === "/home" || window.history.length < 2) return false;
   window.history.back();
   return true;

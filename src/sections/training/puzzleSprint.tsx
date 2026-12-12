@@ -9,6 +9,7 @@ import { SideBadge } from "./openingsInfo";
 import PuzzleBoard, { BarBtn, BigBtn, PuzzleStatus, PuzzleBoardSkeleton, ToMoveBanner, TrainingLayout, coachForMove } from "./puzzleBoard";
 import { isPhone } from "@/lib/phone";
 import CoachPanel from "./coachPanel";
+import { PhoneSlot } from "@/components/phone/phoneScreen";
 import { CoachMood } from "../analysis/review/coachFace";
 import { Puzzle, loadPuzzles, pickPuzzle } from "./puzzles";
 import { RECENT_MAX, RushMode, recentPuzzlesAtom, rushBestAtom, rushRunsAtom } from "./states";
@@ -322,6 +323,8 @@ export default function PuzzleSprint() {
   if (phase === "select" || phase === "over") {
     return (
       <TrainingLayout
+        phone={review ? "board" : "page"}
+        onBack={() => setReview(undefined)}
         board={
           // Vor dem Start: Grundstellung im selben PuzzleBoard (gleiche Namenszeilen/Größe wie im Spiel), Logik pausiert
           phase === "over" && review ? (
@@ -372,7 +375,7 @@ export default function PuzzleSprint() {
           </Stack>
         )}
         {phase === "over" && resultList(true)}
-        {phase === "over" && reviewPanel}
+        {phase === "over" && <PhoneSlot name="coach">{reviewPanel}</PhoneSlot>}
         <Typography fontFamily={H} fontWeight={800} fontSize="1.2rem" display={isPhone() && phase === "select" ? "none" : undefined}>
           {phase === "over" ? "Or pick another mode" : openings ? "Opening Rush" : "Puzzle Sprint"}
         </Typography>
@@ -429,15 +432,19 @@ export default function PuzzleSprint() {
             </BigBtn>
           </Box>
         )}
-        <Box pt={1}>
-          <CoachPanel minHeight={90} {...rushCoach(phase, solved, prevBest, Math.max(...Object.values(best)), openings)} />
-        </Box>
+        {!(isPhone() && review) && (
+          <Box pt={1}>
+            <CoachPanel minHeight={90} {...rushCoach(phase, solved, prevBest, Math.max(...Object.values(best)), openings)} />
+          </Box>
+        )}
       </TrainingLayout>
     );
   }
 
   return (
     <TrainingLayout
+      noDetails
+      onBack={finish}
       board={
         puzzle ? (
           // paused: Gegnerzug + Sound erst nach "Go!"; overlay sitzt exakt auf dem Brett
@@ -484,13 +491,19 @@ export default function PuzzleSprint() {
           {strikeIcons(30)}
         </Stack>
       )}
-      <Box order={isPhone() ? -1 : undefined}>
         <CoachPanel
           text={countdown !== null && countdown > 0 ? "# Get ready\n\nThe clock starts after the countdown." : coach.text}
           mood={coach.mood}
           minHeight={70}
         />
-      </Box>
+      {isPhone() && (
+        <PhoneSlot name="strip">
+          <Typography fontFamily={H} fontWeight={800} fontSize="1.1rem" noWrap>
+            Score {solved}
+            {openings && puzzle ? ` · ${(puzzle as OpeningPos).name}` : ""}
+          </Typography>
+        </PhoneSlot>
+      )}
       <Stack alignItems="center">
         <Typography fontFamily={H} fontWeight={800} fontSize="3.5rem" lineHeight={1}>
           {solved}

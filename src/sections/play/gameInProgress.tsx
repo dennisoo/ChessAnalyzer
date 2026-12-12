@@ -16,7 +16,7 @@ import { Icon } from "@/components/icon";
 import { moveLineUciToSan } from "@/lib/chess";
 import { useEffect, useRef, useState } from "react";
 import UndoMoveButton from "./undoMoveButton";
-import { isPhone, phoneBarSx } from "@/lib/phone";
+import { isPhone } from "@/lib/phone";
 import { getOutcome } from "./outcome";
 import { CoachLineKey, coachLine } from "@/lib/playCoach";
 import { Color } from "@/types/enums";
@@ -25,6 +25,15 @@ import ClockBox from "@/components/board/clockBox";
 
 /** Shared by all game buttons (actions and game over): same height and text size */
 export const BIG_BUTTON_SX = { minHeight: 48, fontSize: "1rem", whiteSpace: "nowrap" } as const;
+
+/** Phone: all actions in one row, icon above the label */
+const phoneRowSx = {
+  width: "100%",
+  gridAutoFlow: "column",
+  gridAutoColumns: "minmax(0, 1fr)",
+  "& .MuiButton-root": { flexDirection: "column", minWidth: 0, minHeight: 52, px: 0.5, py: 0.25, fontSize: "0.8rem", lineHeight: 1.2 },
+  "& .MuiButton-startIcon": { m: 0 },
+} as const;
 
 const DRAW_COOLDOWN_PLIES = 8;
 const DRAW_MIN_PLIES = 20;
@@ -134,9 +143,9 @@ export default function GameInProgress() {
     // fixed 2x2 grid: label changes and the takeback button never move anything
     <Box
       display="grid"
-      gridTemplateColumns="1fr 1fr"
+      gridTemplateColumns={isPhone() ? undefined : "1fr 1fr"}
       gap={isPhone() ? 1 : 1.5}
-      sx={isPhone() ? { ...phoneBarSx, mx: -1.5, mb: -1.5, p: 1 } : undefined}
+      sx={isPhone() ? phoneRowSx : undefined}
     >
       <Button
         variant="outlined"

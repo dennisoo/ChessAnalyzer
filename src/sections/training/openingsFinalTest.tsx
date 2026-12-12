@@ -10,6 +10,8 @@ import { Color } from "@/types/enums";
 import { CoachMood } from "../analysis/review/coachFace";
 import CoachPanel from "./coachPanel";
 import { AnalyzeButton } from "./openingsInfo";
+import { PhoneSlot } from "@/components/phone/phoneScreen";
+import { isPhone } from "@/lib/phone";
 import { TrainingLayout, puzzleBoardSize, trainingTopAtom } from "./puzzleBoard";
 import { Question, Trap, buildQuestions } from "./openingExtras";
 import { FINAL_PASS } from "./openingCourse";
@@ -150,6 +152,8 @@ export default function FinalTest({
 
   return (
     <TrainingLayout
+      phone={q ? "board" : "page"}
+      onBack={onBack}
       board={
         <Board
           id="OpeningsBoard"
@@ -173,6 +177,7 @@ export default function FinalTest({
         </>
       ) : q ? (
         <>
+          <PhoneSlot name="strip">
           <Stack direction="row" gap={0.5}>
             {questions.map((_, i) => (
               <Box
@@ -184,6 +189,7 @@ export default function FinalTest({
               />
             ))}
           </Stack>
+          </PhoneSlot>
           {ready === key && (
             <Q
               key={key}
@@ -331,16 +337,20 @@ function Q({
       {done && (
         <>
           <AnalyzeButton fen={game.fen()} />
+          <PhoneSlot name="coach">
           <Typography fontSize="0.85rem" sx={{ opacity: 0.85 }}>
             {q.note}
           </Typography>
+          </PhoneSlot>
+          <PhoneSlot name="footer">
           <Button
             variant="contained"
-            sx={{ alignSelf: "flex-start", backgroundColor: GREEN, "&:hover": { backgroundColor: "#6f9d40" } }}
+            sx={{ alignSelf: "flex-start", flexGrow: isPhone() ? 1 : undefined, backgroundColor: GREEN, "&:hover": { backgroundColor: "#6f9d40" } }}
             onClick={() => onNext(!failed.current)}
           >
             {n < total ? "Next question" : "See result"}
           </Button>
+          </PhoneSlot>
         </>
       )}
     </>

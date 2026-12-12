@@ -170,7 +170,7 @@ export default function RepertoireBuilder({
             <Typography fontSize="0.9rem" sx={{ opacity: 0.85 }}>
               {choice ? "Pick a different opening for this slot. Your progress on its lines is kept." : "Pick an opening for this slot. The coach's pick is marked and comes first."}
             </Typography>
-            <Box display="grid" gridTemplateColumns="repeat(auto-fill, minmax(330px, 1fr))" gap={1.5}>
+            <Box display="grid" gridTemplateColumns="repeat(auto-fill, minmax(min(100%, 330px), 1fr))" gap={1.5}>
               {options.map((c) => (
                 <OptionCard key={c.id} c={c} coach={c.id === coachPick?.id ? coachPick.reason : undefined} selected={c.id === choice?.id} onPick={() => choose(c.id)} />
               ))}
@@ -206,7 +206,7 @@ export default function RepertoireBuilder({
       )}
 
       {choice && !showPicker && explore && (
-        <Box display="grid" gridTemplateColumns={{ xs: "1fr", lg: "1fr 1fr" }} gap={2}>
+        <Box display="grid" gridTemplateColumns={{ xs: "minmax(0, 1fr)", lg: "1fr 1fr" }} gap={2}>
           <Stack gap={1.2} p={2} borderRadius={2} sx={card}>
             <Typography fontFamily={H} fontWeight={800} fontSize="1.1rem">
               Lines
