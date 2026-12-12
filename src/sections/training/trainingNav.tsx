@@ -3,6 +3,7 @@ import Image from "next/image";
 import { Icon } from "@/components/icon";
 import { Box, Stack, Typography } from "@mui/material";
 import NavLink from "@/components/NavLink";
+import { isPhone } from "@/lib/phone";
 
 const H = "var(--ca-heading-font)";
 
@@ -18,10 +19,49 @@ const TABS: { mode?: string; label: string; icon: string; svg?: boolean }[] = [
   { mode: "mates", label: "Checkmates", icon: "mdi:chess-king" },
 ];
 
+const phoneTileSx = { background: "var(--ca-panel)", boxShadow: "0 3px 0 0 var(--ca-shadow)", borderRadius: 2 } as const;
+
+const TabIcon = ({ tab, size }: { tab: (typeof TABS)[number]; size: number }) =>
+  tab.svg ? (
+    <Image src={tab.icon} alt="" width={size} height={size} style={{ flexShrink: 0 }} />
+  ) : (
+    <Icon icon={tab.icon} width={size} height={size} style={{ flexShrink: 0 }} />
+  );
+
 /** Top bar on all training pages (replaces the old "back to Training" link) */
 export default function TrainingNav() {
   const router = useRouter();
   const current = typeof router.query.mode === "string" ? router.query.mode : undefined;
+  // Phone: inside a mode only a slim way back; the overview lists all modes as tiles
+  if (isPhone()) {
+    const tab = TABS.find((t) => t.mode && t.mode === current);
+    if (!tab)
+      return (
+        <Box display="grid" gridTemplateColumns="repeat(2, minmax(0, 1fr))" gap={1} mb={1}>
+          {TABS.filter((t) => t.mode).map((t) => (
+            <NavLink key={t.label} href={`/training?mode=${t.mode}`}>
+              <Stack direction="row" alignItems="center" gap={1.2} px={1.5} minHeight={56} sx={phoneTileSx}>
+                <TabIcon tab={t} size={28} />
+                <Box component="span" fontFamily={H} fontWeight={800} fontSize="0.95rem" lineHeight={1.2}>
+                  {t.label}
+                </Box>
+              </Stack>
+            </NavLink>
+          ))}
+        </Box>
+      );
+    return (
+      <NavLink href="/training">
+        <Stack direction="row" alignItems="center" gap={1} px={1} mb={1} minHeight={44} sx={phoneTileSx}>
+          <Icon icon="mdi:chevron-left" height={26} />
+          <TabIcon tab={tab} size={24} />
+          <Box component="span" fontFamily={H} fontWeight={800} fontSize="1.05rem">
+            {tab.label}
+          </Box>
+        </Stack>
+      </NavLink>
+    );
+  }
   return (
     <Stack
       direction="row"
@@ -61,7 +101,7 @@ export default function TrainingNav() {
                 "&:hover": { background: "var(--ca-hover)", opacity: 1 },
               }}
             >
-              {t.svg ? <Image src={t.icon} alt="" width={22} height={22} /> : <Icon icon={t.icon} width={22} height={22} />}
+              <TabIcon tab={t} size={22} />
               <Box component="span" fontFamily={H} fontWeight={active ? 800 : 600} fontSize="0.95rem">
                 {t.label}
               </Box>

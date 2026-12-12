@@ -16,7 +16,7 @@ const REMOTE = "public";
 // Paths that stay private (work notes, audits). Everything else in HEAD goes public.
 const EXCLUDE = ["docs/plans", "docs/audit-2026-12.md", "docs/release-checklist-v1.md"];
 // Hard stop: these must never be in the public tree, whatever HEAD contains.
-const FORBIDDEN = [/^asset-packs\/(?!README\.md$)/, /^coaches\/(?!README\.md$)/, /(^|\/)\.env/, /\.pem$/, /^\.claude\//, /^graphify-out\//];
+const FORBIDDEN = [/^asset-packs\/(?!README\.md$)/, /^coaches\/(?!README\.md$)/, /(^|\/)\.env/, /\.pem$/, /\.(keystore|jks|p12|apk)$/, /(^|\/)keystore\.properties$/, /^\.claude\//, /^graphify-out\//];
 
 const [version, ...flags] = process.argv.slice(2);
 if (!/^\d+\.\d+(\.\d+)?$/.test(version ?? "")) throw new Error("Usage: node scripts/publish-public.mjs <version> [--commit|--push]");

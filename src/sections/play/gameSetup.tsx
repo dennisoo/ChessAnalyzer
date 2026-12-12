@@ -135,6 +135,7 @@ function King({ choice }: { choice: ColorChoice }) {
 }
 
 import { play } from "@/lib/sounds";
+import { isPhone, phoneBarSx } from "@/lib/phone";
 
 export default function GameSetup() {
   const [storedLevel, setLevel] = useAtomLocalStorage("play-level", playLevelAtom);
@@ -193,6 +194,7 @@ export default function GameSetup() {
     lvl.level === 14
       ? "Let's play! Full strength, no mercy."
       : `Let's play! Level ${lvl.level} is about ${lvl.elo}. Pick a mode and I'm ready.`;
+  const phone = isPhone();
   const colorValue = choice === "random" ? "random" : playerColor;
 
   return (
@@ -200,7 +202,7 @@ export default function GameSetup() {
       <CoachPanel text={greeting} mood="hello" minHeight={110} avatarSize={104} />
 
       <Section title="Mode">
-        <Box display="grid" gridTemplateColumns="repeat(3, 1fr)" gap={0.8}>
+        <Box display="grid" gridTemplateColumns="repeat(3, minmax(0, 1fr))" gap={0.8}>
           {MODES.map((m) => (
             <Pick
               key={m.value}
@@ -214,12 +216,19 @@ export default function GameSetup() {
                   {m.label}
                 </Typography>
               </Stack>
-              <Typography fontSize="0.7rem" lineHeight={1.2} textAlign="center" sx={{ opacity: 0.8 }}>
-                {m.text}
-              </Typography>
+              {!phone && (
+                <Typography fontSize="0.7rem" lineHeight={1.2} textAlign="center" sx={{ opacity: 0.8 }}>
+                  {m.text}
+                </Typography>
+              )}
             </Pick>
           ))}
         </Box>
+        {phone && (
+          <Typography fontSize="0.85rem" sx={{ opacity: 0.85 }}>
+            {MODES.find((m) => m.value === mode)?.text}
+          </Typography>
+        )}
       </Section>
 
       <Section title={summary}>
@@ -275,7 +284,7 @@ export default function GameSetup() {
       </Section>
 
       <Section title="Time control">
-        <Box display="grid" gridTemplateColumns="repeat(6, 1fr)" gap={0.6}>
+        <Box display="grid" gridTemplateColumns={phone ? "repeat(3, minmax(0, 1fr))" : "repeat(6, 1fr)"} gap={0.6}>
           {TIME_CONTROLS.map((t) => (
             <Pick
               key={t.label}
@@ -295,15 +304,18 @@ export default function GameSetup() {
         </Box>
       </Section>
 
-      <Button
-        variant="contained"
-        size="large"
-        onClick={handleStart}
-        startIcon={<Icon icon="mdi:play" />}
-        sx={{ py: 1.2, fontSize: "1.05rem" }}
-      >
-        Start game
-      </Button>
+      <Box sx={phone ? { ...phoneBarSx, mx: -1.5, mb: -1.5, p: 1 } : undefined}>
+        <Button
+          variant="contained"
+          size="large"
+          fullWidth
+          onClick={handleStart}
+          startIcon={<Icon icon="mdi:play" />}
+          sx={{ py: 1.2, fontSize: "1.05rem" }}
+        >
+          Start game
+        </Button>
+      </Box>
     </Stack>
   );
 }

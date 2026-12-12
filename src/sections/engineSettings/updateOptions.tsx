@@ -24,6 +24,8 @@ const statusText = (s: UpdateState): string => {
       return `Downloading version ${s.newVersion ?? ""} in the background (${s.percent ?? 0}%).`;
     case "downloaded":
       return `Version ${s.newVersion ?? ""} is ready to install.`;
+    case "available":
+      return `Version ${s.newVersion ?? ""} is available. Download it, then open the file to update. Your data stays.`;
     case "none":
       return "You have the latest version.";
     case "error":
@@ -64,6 +66,10 @@ export default function UpdateOptions() {
             {state.status === "downloaded" ? (
               <Button variant="contained" onClick={() => updates.install()}>
                 Restart to update
+              </Button>
+            ) : state.status === "available" ? (
+              <Button variant="contained" onClick={() => updates.install()}>
+                Download update
               </Button>
             ) : (
               <Button

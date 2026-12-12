@@ -14,6 +14,7 @@ import { DEFAULT_ENGINE } from "@/constants";
 import { isAcceptableAlternative } from "./altMove";
 import { MistakeItem, useMistakes } from "./mistakes";
 import { solvedMistakesAtom } from "./states";
+import { isPhone } from "@/lib/phone";
 import CoachPanel from "./coachPanel";
 import { CoachMood } from "../analysis/review/coachFace";
 
@@ -224,7 +225,11 @@ export default function MistakesMode() {
             — a {current.classification}
           </Typography>
         </Stack>
-        {coach && <CoachPanel text={coach.text} mood={coach.mood} minHeight={90} />}
+        {coach && (
+          <Box order={isPhone() ? -1 : undefined}>
+            <CoachPanel text={coach.text} mood={coach.mood} minHeight={90} />
+          </Box>
+        )}
         {items && (
           <Stack gap={0.8}>
             <Typography fontSize="0.85rem" sx={{ opacity: 0.7 }}>
@@ -289,12 +294,14 @@ export default function MistakesMode() {
       }
     >
       {current && <ToMoveBanner color={new Chess(current.fenBefore).turn() === "w" ? "White" : "Black"} />}
-      <Stack direction="row" alignItems="center" gap={1}>
-        <Icon icon="mdi:target" height={28} color="#81b64c" />
-        <Typography fontFamily={H} fontWeight={800} fontSize="1.4rem">
-          Fix your mistakes
-        </Typography>
-      </Stack>
+      {!isPhone() && (
+        <Stack direction="row" alignItems="center" gap={1}>
+          <Icon icon="mdi:target" height={28} color="#81b64c" />
+          <Typography fontFamily={H} fontWeight={800} fontSize="1.4rem">
+            Fix your mistakes
+          </Typography>
+        </Stack>
+      )}
       {body}
     </TrainingLayout>
   );

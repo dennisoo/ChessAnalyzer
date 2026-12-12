@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { isPhone } from "@/lib/phone";
 import { useAtomValue } from "jotai";
 import { useRouter } from "next/router";
 import { Icon } from "@/components/icon";
@@ -67,12 +68,14 @@ function MateIndex() {
   return (
     <Stack gap={3}>
       <Box sx={{ ...panelSx, p: 2.5 }}>
-        <Stack direction="row" alignItems="center" gap={1}>
-          <Icon icon="mdi:chess-king" width={32} height={32} />
-          <Typography fontFamily={H} fontWeight={800} fontSize="1.6rem">
-            Checkmates
-          </Typography>
-        </Stack>
+        {!isPhone() && (
+          <Stack direction="row" alignItems="center" gap={1}>
+            <Icon icon="mdi:chess-king" width={32} height={32} />
+            <Typography fontFamily={H} fontWeight={800} fontSize="1.6rem">
+              Checkmates
+            </Typography>
+          </Stack>
+        )}
         <Typography sx={{ opacity: 0.8 }} mt={0.5}>
           Learn the basic mates against the engine's best defense, then recognize common mating patterns.
         </Typography>

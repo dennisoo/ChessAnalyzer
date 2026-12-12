@@ -4,6 +4,9 @@ import { PropsWithChildren, useEffect, useMemo, useState } from "react";
 import { useAtom, useAtomValue } from "jotai";
 import { useRouter } from "next/router";
 import SideBar from "./SideBar";
+import PhoneNav, { PHONE_NAV_HEIGHT } from "./phoneNav";
+import SharedGame from "./sharedGame";
+import { isAndroidApp, isPhone } from "@/lib/phone";
 import TitleBar from "./titleBar";
 import { getTitleBarHeight } from "@/lib/desktop";
 import { Box } from "@mui/material";
@@ -67,6 +70,7 @@ function GlobalProgress() {
 export default function Layout({ children }: PropsWithChildren) {
   const themeName = useAtomValue(appThemeAtom);
   useReconcileReviewed();
+  const phone = isPhone();
   const router = useRouter();
   const t = APP_THEMES[themeName] ?? APP_THEMES.classic;
   const [backgroundUrl, setBackgroundUrl] = useAtom(backgroundImageUrlAtom);
@@ -133,7 +137,8 @@ export default function Layout({ children }: PropsWithChildren) {
               "--ca-heading-font": HEADING_FONT,
               // Desktop-App: eigene Titelleiste oben -> nutzbare Höhe darunter
               "--ca-titlebar-h": `${getTitleBarHeight()}px`,
-              "--ca-app-h": "calc(100vh - var(--ca-titlebar-h))",
+              "--ca-nav-h": phone ? `${PHONE_NAV_HEIGHT}px` : "0px",
+              "--ca-app-h": phone ? "calc(100dvh - var(--ca-nav-h))" : "calc(100vh - var(--ca-titlebar-h))",
               "--ca-bg": t.background,
               "--ca-panel": t.panel,
               "--ca-panel-alt": t.panelAlt,
@@ -152,8 +157,10 @@ export default function Layout({ children }: PropsWithChildren) {
             },
             // Scrollbar-Platz immer reservieren: sonst ändert sich die Fensterbreite,
             // sobald eine Seite (nicht) scrollt, und das Hintergrundbild springt
-            html: { scrollbarGutter: "stable" },
-            body: { backgroundColor: t.background },
+            html: phone
+              ? { scrollPaddingBottom: "var(--ca-nav-h)", WebkitTapHighlightColor: "transparent" }
+              : { scrollbarGutter: "stable" },
+            body: { backgroundColor: t.background, ...(phone ? { overscrollBehaviorY: "none" } : {}) },
             // Hintergrundbild auf eigener, fester Ebene statt am body: bleibt stehen,
             // egal ob Dialoge/Menüs aufgehen oder die Seite wechselt
             ...(showBackgroundImage
@@ -196,10 +203,19 @@ export default function Layout({ children }: PropsWithChildren) {
             },
           },
         },
+        // Phone: touch targets of at least 44px, dialogs use the width
+        ...(phone
+          ? {
+              MuiIconButton: { styleOverrides: { root: { minWidth: 44, minHeight: 44 } } },
+              MuiMenuItem: { styleOverrides: { root: { minHeight: 48, whiteSpace: "normal" } } },
+              MuiToggleButton: { styleOverrides: { root: { minHeight: 44 } } },
+              MuiChip: { styleOverrides: { clickable: { height: 40, borderRadius: 20 } } },
+            }
+          : {}),
         MuiButton: {
           defaultProps: { disableElevation: true },
           styleOverrides: {
-            root: { borderRadius: 6, fontWeight: 700 },
+            root: { borderRadius: 6, fontWeight: 700, ...(phone ? { minHeight: 44 } : {}) },
             containedPrimary: {
               backgroundColor: c.green,
               boxShadow: `0 4px 0 0 ${c.greenShadow}`,
@@ -245,6 +261,7 @@ export default function Layout({ children }: PropsWithChildren) {
           styleOverrides: {
             paper: {
               background: dark ? (themeName === "anime" ? "rgb(32, 3, 38)" : t.panel) : "#ffffff",
+              ...(phone ? { margin: 12, width: "calc(100% - 24px)", maxHeight: "calc(100% - 24px)", "&.MuiDialog-paperFullScreen": { margin: 0, width: "100%", maxHeight: "none", borderRadius: 0 } } : {}),
             },
           },
         },
@@ -275,12 +292,12 @@ export default function Layout({ children }: PropsWithChildren) {
         },
         MuiOutlinedInput: {
           styleOverrides: {
-            root: dark ? { backgroundColor: t.panelAlt } : {},
+            root: { ...(dark ? { backgroundColor: t.panelAlt } : {}), ...(phone ? { fontSize: 16 } : {}) },
           },
         },
       },
     });
-  }, [t, themeName, showBackgroundImage, effectiveBackground]);
+  }, [t, themeName, showBackgroundImage, effectiveBackground, phone]);
 
   // Dunkler Platzhalter statt leerer Seite (Theme ist hier noch nicht bereit, daher feste Farbe)
   if (!mounted) return <div style={{ minHeight: "100vh", background: "#161512" }} />;
@@ -293,14 +310,23 @@ export default function Layout({ children }: PropsWithChildren) {
       <Onboarding />
       <BulkRunner />
       <UpdateNotice />
+      {isAndroidApp() && <SharedGame />}
       <Box display="flex" minHeight="var(--ca-app-h)" pt="var(--ca-titlebar-h)">
-        <SideBar />
-        <Box component="main" flexGrow={1} minWidth={0} px={2.5} py={1.5}>
+        {!phone && <SideBar />}
+        <Box
+          component="main"
+          flexGrow={1}
+          minWidth={0}
+          px={phone ? 1 : 2.5}
+          pt={phone ? 1 : 1.5}
+          pb={phone ? "calc(var(--ca-nav-h) + 12px)" : 1.5}
+        >
           {/* key = Seite -> beim Seitenwechsel spielt die Einblend-Animation neu */}
           <Box key={router.pathname} className="ca-page">
             {children}
           </Box>
         </Box>
+        {phone && <PhoneNav />}
       </Box>
     </ThemeProvider>
   );

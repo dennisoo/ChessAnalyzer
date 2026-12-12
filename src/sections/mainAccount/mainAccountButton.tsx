@@ -17,6 +17,7 @@ import {
 import { Icon } from "@/components/icon";
 import { mainAccountAtom } from "./states";
 import { usePlayerProfile } from "@/lib/chessComProfile";
+import { isPhone } from "@/lib/phone";
 
 // 404 = nicht gefunden, 5xx/Timeout/Netz = Fehler -> "Could not reach"
 const checkChessComUser = async (username: string): Promise<boolean> => {
@@ -49,7 +50,11 @@ const rowSx = {
 };
 const iconColSx = { width: 32, display: "flex", justifyContent: "center", flexShrink: 0 };
 
+// Phone: full row in the "More" sheet, with the label
+const phoneRowSx = { minHeight: 56, px: 2, gap: 2, justifyContent: "flex-start", fontSize: "1.05rem" };
+
 export default function MainAccountButton() {
+  const phone = isPhone();
   const [mainAccount, setMainAccount] = useAtom(mainAccountAtom);
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
@@ -99,7 +104,7 @@ export default function MainAccountButton() {
       {mainAccount ? (
         <ButtonBase
           onClick={openDialog}
-          sx={rowSx}
+          sx={{ ...rowSx, ...(phone ? phoneRowSx : {}) }}
           title="Main account"
           aria-label={mainAccount}
         >
@@ -117,7 +122,7 @@ export default function MainAccountButton() {
             noWrap
             fontWeight={700}
             fontSize="0.95rem"
-            sx={{ display: { xs: "none", md: "block" }, minWidth: 0 }}
+            sx={{ display: phone ? "block" : { xs: "none", md: "block" }, minWidth: 0 }}
           >
             {mainAccount}
           </Typography>
@@ -127,7 +132,7 @@ export default function MainAccountButton() {
           <ButtonBase
             onClick={openDialog}
             aria-label="Link account"
-            sx={{ ...rowSx, gap: 1, px: { xs: 0, md: 1 } }}
+            sx={{ ...rowSx, gap: 1, px: { xs: 0, md: 1 }, ...(phone ? phoneRowSx : {}) }}
           >
             <Box sx={iconColSx}>
               <Icon icon="mdi:account-plus" height={24} color="var(--ca-accent)" />
@@ -135,8 +140,8 @@ export default function MainAccountButton() {
             <Box
               component="span"
               sx={{
-                display: { xs: "none", md: "block" },
-                fontSize: "0.9rem",
+                display: phone ? "block" : { xs: "none", md: "block" },
+                fontSize: phone ? "1.05rem" : "0.9rem",
                 whiteSpace: "nowrap",
                 overflow: "hidden",
                 textOverflow: "ellipsis",

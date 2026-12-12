@@ -1,4 +1,5 @@
 import { ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { isPhone } from "@/lib/phone";
 import { PrimitiveAtom, atom, useAtomValue, useSetAtom } from "jotai";
 import { Chess } from "chess.js";
 import { Box, Button, Chip, MenuItem, Select, Stack, Tab, Tabs, Typography } from "@mui/material";
@@ -135,9 +136,11 @@ export default function OpeningLesson({ line, stage, onStage, onBack, onLine, on
       <Stack direction="row" alignItems="center" gap={1} flexWrap="wrap">
         <SideBadge color={line.color} />
         {line.counter && <Chip size="small" color="warning" label="How to counter" />}
-        <Typography fontSize="0.8rem" sx={{ opacity: 0.75 }}>
-          The trainer plays {line.color === "white" ? "Black" : "White"}.
-        </Typography>
+        {!isPhone() && (
+          <Typography fontSize="0.8rem" sx={{ opacity: 0.75 }}>
+            The trainer plays {line.color === "white" ? "Black" : "White"}.
+          </Typography>
+        )}
       </Stack>
       <Tabs
         value={stage}

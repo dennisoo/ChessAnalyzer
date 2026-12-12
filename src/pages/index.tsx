@@ -31,13 +31,17 @@ import { Icon } from "@/components/icon";
 import GraphTab from "@/sections/analysis/panelBody/graphTab";
 import { PageTitle } from "@/components/pageTitle";
 import RecentGames from "@/sections/analysis/recentGames";
+import { isPhone, phoneBarSx } from "@/lib/phone";
 
 const boardHasMovesAtom = atom((get) => get(boardAtom).history().length > 0);
 
 export default function GameAnalysis() {
   const theme = useTheme();
   const [tab, setTab] = useState(0);
-  const isLgOrGreater = useMediaQuery(theme.breakpoints.up("lg"));
+  const isLg = useMediaQuery(theme.breakpoints.up("lg"));
+  // The phone shows the same review screens as the wide layout, only stacked under the board
+  const phone = isPhone();
+  const isLgOrGreater = isLg || phone;
 
   const gameEval = useAtomValue(gameEvalAtom);
   const game = useAtomValue(gameAtom);
@@ -107,11 +111,11 @@ export default function GameAnalysis() {
   return (
     <Grid
       container
-      gap={3}
+      gap={phone ? 1 : 3}
       sx={{ height: { lg: "calc(var(--ca-app-h) - 24px)" } }}
       justifyContent="center"
       alignItems="start"
-      wrap={isLgOrGreater ? "nowrap" : "wrap"}
+      wrap={isLg ? "nowrap" : "wrap"}
     >
       <PageTitle title="Chess Analyzer - Game Analysis" />
 
@@ -127,14 +131,14 @@ export default function GameAnalysis() {
           boxShadow: "0 4px 0 0 var(--ca-shadow)",
           backdropFilter: "blur(2px)",
         }}
-        padding={{ xs: "10px 5px 20px", sm: 2 }}
+        padding={phone ? 1.25 : { xs: "10px 5px 20px", sm: 2 }}
         style={{
-          maxWidth: isLgOrGreater ? "520px" : "1200px",
-          width: isLgOrGreater ? "520px" : undefined,
+          maxWidth: isLg ? "520px" : "1200px",
+          width: isLg ? "520px" : undefined,
           flexShrink: 0,
         }}
         rowGap={2}
-        height={{ xs: tab === 1 ? "40rem" : "auto", lg: "calc(var(--ca-app-h) - 30px)" }}
+        height={{ xs: tab === 1 && !phone ? "40rem" : "auto", lg: "calc(var(--ca-app-h) - 30px)" }}
         display="flex"
         flexDirection="column"
         flexWrap="nowrap"
@@ -263,8 +267,8 @@ export default function GameAnalysis() {
         {showRecent && <RecentGames />}
 
         {isLgOrGreater && !gameEval && (
-          <Box width="100%">
-            <Divider sx={{ marginX: "5%", marginBottom: 1.5 }} />
+          <Box width="100%" sx={phone ? { ...phoneBarSx, pt: 0.75 } : undefined}>
+            {!phone && <Divider sx={{ marginX: "5%", marginBottom: 1.5 }} />}
             <PanelToolBar key="review-panel-toolbar" />
           </Box>
         )}

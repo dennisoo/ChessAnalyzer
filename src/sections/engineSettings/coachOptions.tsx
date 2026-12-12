@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Box, Button, Grid2 as Grid, IconButton, Stack, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import { Icon } from "@/components/icon";
 import { useAtom } from "jotai";
@@ -12,6 +12,7 @@ import FolderCoachFace, {
   useFolderCoaches,
 } from "../analysis/review/folderCoachFace";
 import { getDesktopBridge } from "@/lib/desktop";
+import RemoveButton from "./removeButton";
 import { COACH_MOODS, useCustomCoachImages } from "../analysis/review/customCoach";
 
 const OPTIONS: { value: CoachStyle; label: string; sub: string }[] = [
@@ -35,6 +36,26 @@ export default function CoachOptions() {
   const [coachStyle, setCoachStyle] = useAtom(coachStyleAtom);
   const folderCoaches = useFolderCoaches();
   const coachesBridge = getDesktopBridge()?.coaches;
+  const [error, setError] = useState("");
+  const selected = folderCoaches.find((c) => coachStyle === `${FOLDER_COACH_PREFIX}${c.id}`);
+
+  // Android: the new coach is selected right away, the reload fetches list and images again
+  const importCoach = async () => {
+    setError("");
+    try {
+      const id = await coachesBridge?.importZip?.();
+      if (!id) return;
+      setCoachStyle(`${FOLDER_COACH_PREFIX}${id}`);
+      await coachesBridge?.reload?.();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  };
+  const removeCoach = async (id: string) => {
+    await coachesBridge?.remove?.(id);
+    setCoachStyle("cartoon");
+    await coachesBridge?.reload?.();
+  };
   // Eingebaute Coaches + jeder Ordner unter coaches/ als weiterer Coach (Name = Ordnername)
   const options = [
     ...OPTIONS,
@@ -73,10 +94,28 @@ export default function CoachOptions() {
       </Stack>
 
       {coachStyle === "custom" && <CustomCoachUploads />}
-      {coachesBridge && (
-        <Button size="small" variant="text" color="inherit" onClick={() => coachesBridge.openFolder().catch(() => {})}>
+      {coachesBridge?.openFolder && (
+        <Button size="small" variant="text" color="inherit" onClick={() => coachesBridge.openFolder?.().catch(() => {})}>
           Open coaches folder
         </Button>
+      )}
+      {coachesBridge?.importZip && (
+        <>
+          <Stack direction="row" gap={1} flexWrap="wrap" justifyContent="center">
+            <Button variant="outlined" color="inherit" onClick={importCoach}>
+              Import coach
+            </Button>
+            {selected && <RemoveButton name={selected.name} onRemove={() => removeCoach(selected.id)} />}
+          </Stack>
+          <Typography variant="body2" textAlign="center">
+            Pick a ZIP of a folder with one image per mood, e.g. happy.png.
+          </Typography>
+          {error && (
+            <Typography variant="body2" color="error" textAlign="center">
+              {error}
+            </Typography>
+          )}
+        </>
       )}
     </Grid>
   );

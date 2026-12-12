@@ -16,6 +16,8 @@ Check that none of it gets committed (prints the path if it is ignored):
 git check-ignore asset-packs/<pack-name>/manifest.json
 ```
 
+**Android:** pack the folder as a ZIP, copy it to the phone and pick it under **Settings → Asset pack → Import asset pack**. It is active right away.
+
 ## How a pack works
 
 **Location and name:** Each pack is its own subfolder of `asset-packs/` and contains a `manifest.json`. The folder name is the pack ID.

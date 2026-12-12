@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { Box, Stack, Typography } from "@mui/material";
+import { isPhone } from "@/lib/phone";
 import { Icon } from "@/components/icon";
 import type { Game } from "@/types/game";
 import type { GameEval } from "@/types/eval";
@@ -19,7 +20,7 @@ const H = "var(--ca-heading-font)";
 // Same tile look as "My analyzed games" above: colored icon + value, label below
 function Stat({ label, value, sub, icon, color }: { label: string; value: string; sub?: string; icon: string; color: string }) {
   return (
-    <Stack minWidth={130} px={1.8} py={1.2} gap={0.4} sx={{ borderRadius: 1.5, backgroundColor: "rgba(255,255,255,0.07)" }}>
+    <Stack minWidth={isPhone() ? 0 : 130} px={1.8} py={1.2} gap={0.4} sx={{ borderRadius: 1.5, backgroundColor: "rgba(255,255,255,0.07)" }}>
       <Stack direction="row" alignItems="center" gap={0.8}>
         <Icon icon={icon} width={20} height={20} color={color} />
         <Typography fontFamily={H} fontWeight={800} fontSize="1.35rem" sx={{ color }}>
@@ -67,7 +68,7 @@ export default function AnalysisOverview({ games }: { games: Game[] }) {
       <Typography fontFamily={H} fontWeight={800} fontSize="1.2rem" mb={1.5}>
         Analysis overview
       </Typography>
-      <Stack direction="row" flexWrap="wrap" gap={1.5}>
+      <Stack direction="row" flexWrap="wrap" gap={1.5} sx={isPhone() ? { display: "grid", gridTemplateColumns: "1fr 1fr" } : undefined}>
         <Stat label="Games" value={String(s.total)} icon="mdi:chess-pawn" color="#c9c9c9" />
         <Stat label="Analyzed" value={String(s.analyzed)} sub={`${s.total - s.analyzed} not analyzed`} icon="mdi:check-circle" color="#81b64c" />
         <Stat label="Outdated" value={String(s.outdated)} sub={s.outdated ? "re-analyze to update" : "all up to date"} icon="mdi:refresh" color={s.outdated ? "#f7a347" : "#81b64c"} />

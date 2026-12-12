@@ -8,6 +8,7 @@ import { Chess } from "chess.js";
 import { useMemo } from "react";
 import ClockBox from "./clockBox";
 import { getClockMs } from "@/lib/moveTimes";
+import { isPhone } from "@/lib/phone";
 
 export interface Props {
   player: Player;
@@ -39,15 +40,17 @@ export default function PlayerHeader({ color, player, gameAtom, hideCapturedPiec
       justifyContent="space-between"
       alignItems="center"
       size={12}
+      sx={isPhone() ? { flexWrap: "nowrap", gap: 1, background: "var(--ca-panel)", borderRadius: 1 } : undefined}
     >
-      <Stack direction="row">
-        {player.avatar ?? <PlayerAvatar src={player.avatarUrl} name={player.name} size={40} radius={4} />}
+      <Stack direction="row" minWidth={0} flexShrink={1}>
+        {player.avatar ?? <PlayerAvatar src={player.avatarUrl} name={player.name} size={isPhone() ? 32 : 40} radius={4} />}
 
-        <Stack marginLeft={1}>
-          <Stack direction="row">
+        <Stack marginLeft={1} minWidth={0}>
+          <Stack direction="row" minWidth={0}>
             <Typography
               fontSize="0.95rem"
               fontWeight={600}
+              noWrap
             >
               {player.name}
             </Typography>
@@ -57,6 +60,7 @@ export default function PlayerHeader({ color, player, gameAtom, hideCapturedPiec
                 marginLeft={0.5}
                 fontSize="0.95rem"
                 fontWeight={500}
+                flexShrink={0}
                 sx={{ opacity: 0.65 }}
               >
                 ({player.rating})

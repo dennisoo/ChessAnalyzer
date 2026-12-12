@@ -14,6 +14,8 @@ The contents of this folder are excluded via `.gitignore`; only this guide is co
 
 To remove: delete or move the folder and restart the app. If that coach was selected, the app falls back to the cartoon coach.
 
+**Android:** pack the folder as a ZIP, copy it to the phone and pick it under **Settings → Coach → Import coach**.
+
 Check that none of it gets committed (prints the path if it is ignored):
 
 ```bash

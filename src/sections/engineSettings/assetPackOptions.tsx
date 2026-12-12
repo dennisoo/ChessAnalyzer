@@ -1,6 +1,7 @@
 import { AssetPackMode, AssetPackStatus, getDesktopBridge } from "@/lib/desktop";
 import { Box, Button, MenuItem, Select, Stack, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import { useEffect, useState } from "react";
+import RemoveButton from "./removeButton";
 
 const MODES: { value: AssetPackMode; label: string; hint: string }[] = [
   { value: "off", label: "Off", hint: "Built-in icons, pieces, sounds and fonts." },
@@ -38,14 +39,18 @@ export default function AssetPackOptions() {
     <Box sx={{ mt: 4 }}>
       <Stack direction="row" alignItems="center" justifyContent="space-between" gap={2} flexWrap="wrap">
         <Typography variant="subtitle2">Asset pack</Typography>
-        <Button size="small" variant="text" color="inherit" onClick={() => run(pack.openFolder)}>
-          Open asset-packs folder
-        </Button>
+        {pack.openFolder && (
+          <Button size="small" variant="text" color="inherit" onClick={() => run(pack.openFolder!)}>
+            Open asset-packs folder
+          </Button>
+        )}
       </Stack>
 
       {status.packs.length === 0 ? (
         <Typography variant="body2" sx={{ mt: 1 }}>
-          No pack found. Put a folder with a manifest.json into {status.folder} and reopen settings.
+          {pack.importZip
+            ? "Optional: your own pieces, sounds and icons. Pick a ZIP of a pack folder with a manifest.json."
+            : `No pack found. Put a folder with a manifest.json into ${status.folder} and reopen settings.`}
         </Typography>
       ) : (
         <Stack direction="row" alignItems="center" gap={2} flexWrap="wrap" sx={{ mt: 1 }}>
@@ -75,6 +80,15 @@ export default function AssetPackOptions() {
               </ToggleButton>
             ))}
           </ToggleButtonGroup>
+        </Stack>
+      )}
+
+      {pack.importZip && (
+        <Stack direction="row" gap={1} flexWrap="wrap" sx={{ mt: 1.5 }}>
+          <Button variant="outlined" color="inherit" onClick={() => run(pack.importZip!)}>
+            Import asset pack
+          </Button>
+          {current && <RemoveButton name={current.name} onRemove={() => run(() => pack.remove!(current.id))} />}
         </Stack>
       )}
 

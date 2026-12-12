@@ -17,6 +17,7 @@ import PlayerAvatar from "@/components/playerAvatar";
 import { CoachAvatar } from "./coachBubble";
 import { useCustomCoachImages } from "./customCoach";
 import { getEvaluateGameParams, startsWithBlack } from "@/lib/chess";
+import { isPhone, phoneBarSx } from "@/lib/phone";
 import { GAME_PHASES, computePhaseRatings } from "@/lib/engine/helpers/gamePhases";
 
 const PHASE_LABELS = { opening: "Opening", middlegame: "Middlegame", endgame: "Endgame" } as const;
@@ -208,7 +209,7 @@ export default function ReviewOverview() {
 
       </Stack>
 
-      <Box pt={0.5} pb={0.5}>
+      <Box pt={0.5} pb={0.5} sx={isPhone() ? { ...phoneBarSx, pt: 1, pb: 1.25 } : undefined}>
         <Button
           fullWidth
           variant="contained"

@@ -22,6 +22,7 @@ import { CAUSE_LABEL, Cause } from "@/sections/home/weaknesses/causes";
 import { detectMotif } from "@/sections/home/weaknesses/motifs";
 import type { Weakness } from "@/sections/home/weaknesses/types";
 import { CoachMood } from "../analysis/review/coachFace";
+import { isPhone } from "@/lib/phone";
 import CoachPanel from "./coachPanel";
 import { BarBtn, BigBtn, PuzzleBoardSkeleton, ToMoveBanner, TrainingLayout } from "./puzzleBoard";
 import { dropText, explain, MOTIF_HINT, word } from "./explainIdea";
@@ -77,10 +78,12 @@ export default function FixMode() {
 
   const header = (
     <Stack gap={0.8}>
-      <Stack direction="row" alignItems="center" gap={1}>
-        <Image src="/icons/sidebar/fix-mistakes.svg" alt="" width={30} height={30} />
-        <Typography fontFamily={H} fontWeight={800} fontSize="1.4rem">Fix your mistakes</Typography>
-      </Stack>
+      {!isPhone() && (
+        <Stack direction="row" alignItems="center" gap={1}>
+          <Image src="/icons/sidebar/fix-mistakes.svg" alt="" width={30} height={30} />
+          <Typography fontFamily={H} fontWeight={800} fontSize="1.4rem">Fix your mistakes</Typography>
+        </Stack>
+      )}
       <Stack direction="row" gap={1} flexWrap="wrap" alignItems="center">
         <Chip size="small" label={review ? "Today's review" : weakness ? weakness.title : cause ? CAUSE_LABEL[cause] : "All weaknesses"} sx={{ fontWeight: 700 }} />
         {(wid || review || cause) && (
@@ -263,7 +266,9 @@ function FixRun({ pos, weakness, header, count, onKeep, onNext, onRetry }: RunPr
       <Typography fontSize="0.85rem" sx={{ opacity: 0.85 }}>
         Your game{pos.time ? ` from ${new Date(pos.time).toLocaleDateString()}` : ""}, move {Math.ceil(pos.ply / 2)}
       </Typography>
-      <CoachPanel text={coach.text} mood={coach.mood} minHeight={110} />
+      <Box order={isPhone() ? -1 : undefined}>
+        <CoachPanel text={coach.text} mood={coach.mood} minHeight={110} />
+      </Box>
       {result}
       <Stack gap={0.6}>
         <Typography fontSize="0.85rem" sx={{ opacity: 0.8 }}>

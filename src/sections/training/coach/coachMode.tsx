@@ -1,6 +1,7 @@
 // Coach: /training?mode=coach[&w=<weakness id>]. A workspace per weakness: board shows the open station's position,
 // the panel holds progress, the station stepper, the coach bubble and the actions.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { isPhone } from "@/lib/phone";
 import { useRouter } from "next/router";
 import Image from "next/image";
 import { useAtomValue } from "jotai";
@@ -148,10 +149,14 @@ function CoachView({ w, ws, features }: { w: Weakness; ws: Weakness[]; features:
 
   const header = (
     <Stack direction="row" alignItems="center" gap={1} flexWrap="wrap">
-      <Image src="/icons/sidebar/coach.svg" alt="" width={30} height={30} />
-      <Typography fontFamily={H} fontWeight={800} fontSize="1.3rem" flex={1} minWidth={160}>
-        Coach · {w.title}
-      </Typography>
+      {!isPhone() && (
+        <>
+          <Image src="/icons/sidebar/coach.svg" alt="" width={30} height={30} />
+          <Typography fontFamily={H} fontWeight={800} fontSize="1.3rem" flex={1} minWidth={160}>
+            Coach · {w.title}
+          </Typography>
+        </>
+      )}
       {switcher}
     </Stack>
   );

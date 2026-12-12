@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import Image from "next/image";
+import { isPhone } from "@/lib/phone";
 import { useRouter } from "next/router";
 import { useAtom, useAtomValue } from "jotai";
 import { useQuery } from "@tanstack/react-query";
@@ -632,7 +633,7 @@ function WeaknessCard({ w, rank, pinned, onPin, stats, series, features }: { fea
         </NavLink>
         <TrainButtons w={w} stats={stats} />
         {lesson && (
-          <Button variant="outlined" color="inherit" sx={{ whiteSpace: "nowrap" }} onClick={() => openLesson(lesson.id)} startIcon={<Image src="/icons/sidebar/lessons.svg" alt="" width={22} height={22} />}>
+          <Button variant="outlined" color="inherit" sx={{ whiteSpace: isPhone() ? "normal" : "nowrap", textAlign: "left" }} onClick={() => openLesson(lesson.id)} startIcon={<Image src="/icons/sidebar/lessons.svg" alt="" width={22} height={22} />}>
             Lesson: {lesson.title}
           </Button>
         )}

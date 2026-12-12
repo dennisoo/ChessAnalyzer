@@ -86,7 +86,7 @@ function Card({ href, children }: { href: string; children: ReactNode }) {
 
 function Overview() {
   return (
-    <Box display="grid" gridTemplateColumns={{ xs: "1fr", md: "1fr 1fr" }} gap={2}>
+    <Box display="grid" gridTemplateColumns={{ xs: "minmax(0, 1fr)", md: "1fr 1fr" }} gap={2}>
       <PuzzlesCard />
       <Stack gap={2}>
         <RushCard />

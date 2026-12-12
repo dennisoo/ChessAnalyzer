@@ -1,3 +1,4 @@
+import { isPhone } from "@/lib/phone";
 import { Box, Button, Skeleton, Stack, Tab, Tabs, Typography } from "@mui/material";
 import { useRouter } from "next/router";
 import StatsSection from "@/sections/home/stats/statsSection";
@@ -104,6 +105,7 @@ export default function Home() {
           <Tabs
             value={tab}
             onChange={(_, v) => setTab(v)}
+            variant={isPhone() ? "fullWidth" : "standard"}
             sx={{ minHeight: 0, "& .MuiTabs-indicator": { backgroundColor: "#81b64c" } }}
           >
             <Tab value="games" label="Games" icon={<Icon icon="mdi:history" height={18} />} iconPosition="start" sx={tabSx} disableRipple />

@@ -10,6 +10,7 @@ import {
   Tooltip,
 } from "@mui/material";
 import { Icon } from "@/components/icon";
+import { isPhone } from "@/lib/phone";
 import { APP_THEMES, AppThemeName, appThemeAtom } from "./themes";
 import {
   backgroundImageUrlAtom,
@@ -27,6 +28,7 @@ const THEME_ICONS: Record<AppThemeName, string> = {
 };
 
 export default function ThemePicker() {
+  const phone = isPhone(); // a labelled row in the "More" sheet instead of an icon
   const [themeName, setThemeName] = useAtom(appThemeAtom);
   const [backgroundUrl, setBackgroundUrl] = useAtom(backgroundImageUrlAtom);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -58,9 +60,21 @@ export default function ThemePicker() {
             color: "text.secondary",
             transition: "background-color 120ms, color 120ms",
             "&:hover": { backgroundColor: "var(--ca-hover)", color: "text.primary" },
+            ...(phone && {
+              width: "100%",
+              minHeight: 56,
+              px: 2,
+              gap: 2,
+              justifyContent: "flex-start",
+              color: "text.primary",
+              fontFamily: "var(--ca-heading-font)",
+              fontWeight: 800,
+              fontSize: "1.05rem",
+            }),
           }}
         >
-          <Icon icon="mdi:palette-outline" height={22} />
+          <Icon icon="mdi:palette-outline" width={phone ? 32 : undefined} height={22} />
+          {phone && "Theme"}
         </ButtonBase>
       </Tooltip>
 

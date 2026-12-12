@@ -1,0 +1,7 @@
+{
+  "appId": "io.github.dennisoo.chessanalyzer.android",
+  "appName": "Chess Analyzer",
+  "webDir": "out",
+  "server": { "androidScheme": "https" },
+  "android": { "backgroundColor": "#161512" }
+}

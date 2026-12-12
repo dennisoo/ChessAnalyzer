@@ -22,6 +22,7 @@ import {
 } from "@/constants";
 import { Player } from "@/types/game";
 import PlayerHeader from "./playerHeader";
+import { isPhone } from "@/lib/phone";
 import { BOARD_COLORS, boardColorAtom, pieceSetAtom } from "./states";
 import ArrowOverlay from "./arrowOverlay";
 import BrilliantFx, { BrilliantFxState, brilliantFxCss } from "./brilliantFx";
@@ -94,6 +95,8 @@ export default function Board({
   gameEndAtom,
 }: Props) {
   const boardRef = useRef<HTMLDivElement>(null);
+  // Phone: flat eval bar above the board instead of beside it, so the board gets the full width
+  const phone = isPhone();
   const game = useAtomValue(gameAtom);
 
   // Brett-Höhe live verfolgen, damit die Eval-Bar beim Vergrößern/Verkleinern mitwächst
@@ -599,7 +602,8 @@ export default function Board({
       container
       justifyContent="center"
       alignItems="center"
-      wrap="nowrap"
+      wrap={phone ? "wrap" : "nowrap"}
+      rowGap={phone ? 0.75 : undefined}
       width={boardSize}
       // Koordinaten, Namen etc. nicht markierbar, Figuren nicht ziehbar wie Bilder
       sx={{
@@ -612,6 +616,7 @@ export default function Board({
       {showEvaluationBar && (
         <EvaluationBar
           height={boardHeight || boardSize || 400}
+          flat={phone}
           boardOrientation={boardOrientation}
           currentPositionAtom={currentPositionAtom}
         />
@@ -619,11 +624,11 @@ export default function Board({
 
       <Grid
         container
-        rowGap={1.5}
+        rowGap={phone ? 0.75 : 1.5}
         justifyContent="center"
         alignItems="center"
-        paddingLeft={{ xs: 0.5, sm: showEvaluationBar ? 2 : 0 }}
-        size="grow"
+        paddingLeft={phone ? 0 : { xs: 0.5, sm: showEvaluationBar ? 2 : 0 }}
+        size={phone ? 12 : "grow"}
       >
         <PlayerHeader
           color={boardOrientation === Color.White ? Color.Black : Color.White}

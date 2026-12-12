@@ -23,7 +23,8 @@ export interface FolderCoach {
 }
 
 export interface UpdateState {
-  status: "dev" | "disabled" | "idle" | "checking" | "downloading" | "downloaded" | "none" | "error";
+  /** "available" only on Android: the user downloads and installs the APK */
+  status: "dev" | "disabled" | "idle" | "checking" | "downloading" | "downloaded" | "available" | "none" | "error";
   version: string;
   enabled: boolean;
   newVersion?: string;
@@ -32,6 +33,8 @@ export interface UpdateState {
 }
 
 interface DesktopBridge {
+  /** Only set by the Android app; the Windows app has no platform field */
+  platform?: "android";
   /** Auto-Update über GitHub Releases; fehlt bei einem älteren Preload */
   updates?: {
     state: () => Promise<UpdateState>;
@@ -42,6 +45,10 @@ interface DesktopBridge {
   };
   titleBarHeight: number;
   setTitleBarColors: (color: string, symbolColor: string) => void;
+  /** Keep the screen on (Android) or the PC awake (Windows) while the token is held */
+  setKeepAwake?: (on: boolean, token?: string) => void;
+  /** Android: board area where an edge swipe moves a piece instead of going back */
+  setBoardArea?: (top: number, bottom: number) => void;
   nativeEngine?: NativeEngineBridge;
   /** Fehlt bei einem älteren Preload */
   clearAllData?: () => Promise<void>;
@@ -56,12 +63,19 @@ interface DesktopBridge {
   assetPack?: {
     status: () => Promise<AssetPackStatus>;
     set: (id: string | null, mode: AssetPackMode) => Promise<void>;
-    openFolder: () => Promise<void>;
+    openFolder?: () => Promise<void>;
+    /** Android instead of openFolder: pick a ZIP, use the pack, reload the page */
+    importZip?: () => Promise<void>;
+    remove?: (id: string) => Promise<void>;
   };
   /** Ordner-Coaches (coaches/<id>/), Bilder unter /coaches/<id>/<stimmung> */
   coaches?: {
     list: () => Promise<FolderCoach[]>;
-    openFolder: () => Promise<void>;
+    openFolder?: () => Promise<void>;
+    /** Android instead of openFolder: pick a ZIP; the id of the new coach, null = cancelled */
+    importZip?: () => Promise<string | null>;
+    remove?: (id: string) => Promise<void>;
+    reload?: () => Promise<void>;
   };
 }
 

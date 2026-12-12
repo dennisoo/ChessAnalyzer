@@ -5,6 +5,7 @@ import { CoachAvatar } from "../analysis/review/coachBubble";
 import { coachStyleAtom } from "../analysis/review/states";
 import { useCustomCoachImages } from "../analysis/review/customCoach";
 import { CoachMood } from "../analysis/review/coachFace";
+import { isPhone } from "@/lib/phone";
 
 const H = "var(--ca-heading-font)";
 
@@ -16,8 +17,8 @@ export default function CoachPanel({
   text,
   mood = "hello",
   hint,
-  minHeight = 170,
-  avatarSize = 96,
+  minHeight: minHeightProp = 170,
+  avatarSize: avatarProp = 96,
 }: {
   text: string;
   mood?: CoachMood;
@@ -25,6 +26,11 @@ export default function CoachPanel({
   minHeight?: number;
   avatarSize?: number;
 }) {
+  // Phone: small coach with the bubble next to it, never stacked above it
+  const phone = isPhone();
+  const avatarSize = phone ? Math.min(avatarProp, 56) : avatarProp;
+  const minHeight = phone ? Math.min(minHeightProp, 56) : minHeightProp;
+  const Q = phone ? "@container (min-width: 0px)" : "@container (min-width: 340px)";
   const coachStyle = useAtomValue(coachStyleAtom);
   const { urls } = useCustomCoachImages();
   // Faces are drawn up to 9/8 of avatarSize; a fixed box keeps the row stable and gives the tail something to point at.
@@ -43,7 +49,7 @@ export default function CoachPanel({
         flexDirection: "column",
         // Row: the reserved height sits on the row, the bubble only grows with its text and stays
         // centred next to the coach -> surrounding layout does not move when the text changes
-        "@container (min-width: 340px)": { flexDirection: "row", alignItems: "center", minHeight },
+        [Q]: { flexDirection: "row", alignItems: "center", minHeight },
       }}
     >
       <Box flexShrink={0} width={box} height={box} display="flex" alignItems="center" justifyContent="center">
@@ -53,7 +59,7 @@ export default function CoachPanel({
         sx={{
           position: "relative",
           flex: "0 0 auto",
-          "@container (min-width: 340px)": { flex: "1 1 200px", minHeight: 0, alignSelf: "center" },
+          [Q]: { flex: "1 1 200px", minHeight: 0, alignSelf: "center" },
           minWidth: 0,
           alignSelf: "stretch",
           boxSizing: "border-box",
@@ -71,7 +77,7 @@ export default function CoachPanel({
             borderStyle: "solid",
             borderWidth: "0 9px 9px 9px",
             borderColor: "transparent transparent #ffffff transparent",
-            "@container (min-width: 340px)": {
+            [Q]: {
               left: -9,
               top: "calc(50% - 9px)",
               borderWidth: "9px 9px 9px 0",

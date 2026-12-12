@@ -9,6 +9,7 @@ import SaveButton from "./saveButton";
 import { useArrowKeyStepping } from "./useArrowKeyStepping";
 import { ToolbarButton } from "@/components/ToolbarButton";
 import { CopyPgnButton } from "./copyPgnButton";
+import { isPhone } from "@/lib/phone";
 
 export default function PanelToolBar() {
   const board = useAtomValue(boardAtom);
@@ -19,7 +20,8 @@ export default function PanelToolBar() {
 
   useArrowKeyStepping();
 
-  const isSmOrGreater = useMediaQuery((theme) => theme.breakpoints.up("sm"));
+  const isSm = useMediaQuery((theme) => theme.breakpoints.up("sm"));
+  const isSmOrGreater = isSm || isPhone(); // phone: one row of seven tiles
 
   return (
     <>

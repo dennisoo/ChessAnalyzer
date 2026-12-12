@@ -7,6 +7,7 @@ import { Chess } from "chess.js";
 import { uciMoveParams } from "@/lib/chess";
 import { SideBadge } from "./openingsInfo";
 import PuzzleBoard, { BarBtn, BigBtn, PuzzleStatus, PuzzleBoardSkeleton, ToMoveBanner, TrainingLayout, coachForMove } from "./puzzleBoard";
+import { isPhone } from "@/lib/phone";
 import CoachPanel from "./coachPanel";
 import { CoachMood } from "../analysis/review/coachFace";
 import { Puzzle, loadPuzzles, pickPuzzle } from "./puzzles";
@@ -310,6 +311,14 @@ export default function PuzzleSprint() {
     </Stack>
   );
 
+  const strikeIcons = (h: number) => (
+    <Stack direction="row" gap={0.3}>
+      {Array.from({ length: MAX_STRIKES }, (_, i) => (
+        <Icon key={i} icon="mdi:close-thick" height={h} color={i < strikes ? "#fa412d" : "rgba(255,255,255,0.2)"} />
+      ))}
+    </Stack>
+  );
+
   if (phase === "select" || phase === "over") {
     return (
       <TrainingLayout
@@ -341,6 +350,10 @@ export default function PuzzleSprint() {
                 Play again
               </BigBtn>
             </>
+          ) : isPhone() ? (
+            <BigBtn disabled={!puzzles?.length} onClick={() => start(mode)}>
+              Start
+            </BigBtn>
           ) : undefined
         }
       >
@@ -360,7 +373,7 @@ export default function PuzzleSprint() {
         )}
         {phase === "over" && resultList(true)}
         {phase === "over" && reviewPanel}
-        <Typography fontFamily={H} fontWeight={800} fontSize="1.2rem">
+        <Typography fontFamily={H} fontWeight={800} fontSize="1.2rem" display={isPhone() && phase === "select" ? "none" : undefined}>
           {phase === "over" ? "Or pick another mode" : openings ? "Opening Rush" : "Puzzle Sprint"}
         </Typography>
         {error && <Typography color="error">{openings ? "No repertoire lines to train yet." : "Could not load the puzzle database."}</Typography>}
@@ -373,7 +386,7 @@ export default function PuzzleSprint() {
               alignItems="center"
               gap={1.5}
               px={2}
-              py={1.4}
+              py={isPhone() ? 1 : 1.4}
               role="button"
               tabIndex={0}
               aria-pressed={sel}
@@ -409,7 +422,7 @@ export default function PuzzleSprint() {
             </Stack>
           );
         })}
-        {phase === "select" && (
+        {phase === "select" && !isPhone() && (
           <Box display="flex">
             <BigBtn disabled={!puzzles?.length} onClick={() => start(mode)}>
               Start
@@ -447,32 +460,37 @@ export default function PuzzleSprint() {
         </BigBtn>
       }
     >
-      <ToMoveBanner color={puzzle ? toMove : undefined} />
+      <ToMoveBanner
+        color={puzzle ? toMove : undefined}
+        aside={
+          <Stack direction="row" alignItems="center" gap={1}>
+            <Typography fontFamily={H} fontWeight={800} fontSize="1.3rem" lineHeight={1}>
+              {mode === "survival" ? "∞" : fmt(Math.max(0, timeLeft))}
+            </Typography>
+            {strikeIcons(22)}
+          </Stack>
+        }
+      />
       {openings && (
         <Typography fontFamily={H} fontWeight={800} noWrap sx={{ height: 24, mt: -1 }}>
           {(puzzle as OpeningPos | undefined)?.name ?? ""}
         </Typography>
       )}
-      <Stack direction="row" alignItems="center" justifyContent="space-between">
-        <Typography fontFamily={H} fontWeight={800} fontSize="3rem" lineHeight={1}>
-          {mode === "survival" ? "∞" : fmt(Math.max(0, timeLeft))}
-        </Typography>
-        <Stack direction="row" gap={0.3}>
-          {Array.from({ length: MAX_STRIKES }, (_, i) => (
-            <Icon
-              key={i}
-              icon="mdi:close-thick"
-              height={30}
-              color={i < strikes ? "#fa412d" : "rgba(255,255,255,0.2)"}
-            />
-          ))}
+      {!isPhone() && (
+        <Stack direction="row" alignItems="center" justifyContent="space-between">
+          <Typography fontFamily={H} fontWeight={800} fontSize="3rem" lineHeight={1}>
+            {mode === "survival" ? "∞" : fmt(Math.max(0, timeLeft))}
+          </Typography>
+          {strikeIcons(30)}
         </Stack>
-      </Stack>
-      <CoachPanel
-        text={countdown !== null && countdown > 0 ? "# Get ready\n\nThe clock starts after the countdown." : coach.text}
-        mood={coach.mood}
-        minHeight={70}
-      />
+      )}
+      <Box order={isPhone() ? -1 : undefined}>
+        <CoachPanel
+          text={countdown !== null && countdown > 0 ? "# Get ready\n\nThe clock starts after the countdown." : coach.text}
+          mood={coach.mood}
+          minHeight={70}
+        />
+      </Box>
       <Stack alignItems="center">
         <Typography fontFamily={H} fontWeight={800} fontSize="3.5rem" lineHeight={1}>
           {solved}

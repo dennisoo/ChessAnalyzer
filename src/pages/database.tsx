@@ -1,4 +1,5 @@
-import { Box, IconButton, Stack, Tooltip, Typography } from "@mui/material";
+import { Box, Button, IconButton, MenuItem, Select, Stack, Tooltip, Typography } from "@mui/material";
+import { isPhone } from "@/lib/phone";
 import { useAtomValue } from "jotai";
 import { Game } from "@/types/game";
 import { mainAccountAtom } from "@/sections/mainAccount/states";
@@ -53,6 +54,7 @@ export default function GameDatabase() {
     [mainAccount]
   );
 
+  const phone = isPhone();
   const columns: GridColDef<Game>[] = useMemo(
     () => [
       {
@@ -165,8 +167,8 @@ export default function GameDatabase() {
       <MyStats />
       <AnalysisOverview games={games} />
 
-      <Box p={2.5} sx={{ background: "var(--ca-panel)", boxShadow: "0 4px 0 0 var(--ca-shadow)", border: "1px solid var(--ca-border)", borderRadius: 2 }}>
-        <Stack direction="row" alignItems="center" justifyContent="space-between" mb={1.5}>
+      <Box p={phone ? 1.5 : 2.5} sx={{ background: "var(--ca-panel)", boxShadow: "0 4px 0 0 var(--ca-shadow)", border: "1px solid var(--ca-border)", borderRadius: 2 }}>
+        <Stack direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={1} mb={1.5}>
           <Typography fontFamily="var(--ca-heading-font)" fontWeight={800} fontSize="1.2rem">
             Saved games ({games.length})
           </Typography>
@@ -181,6 +183,15 @@ export default function GameDatabase() {
           </Stack>
         </Stack>
 
+        {phone ? (
+          <PhoneGameList
+            games={games}
+            mainAccount={mainAccount}
+            myColorOf={myColorOf}
+            onOpen={(id) => router.push({ pathname: "/", query: { gameId: id } })}
+            onDelete={deleteGame}
+          />
+        ) : (
         <DataGrid
           aria-label="Games list"
           rows={games}
@@ -219,6 +230,7 @@ export default function GameDatabase() {
             },
           }}
         />
+        )}
       </Box>
     </Stack>
   );
@@ -308,7 +320,9 @@ function RowActions({
   onCopy,
   onDelete,
   analyzed,
+  big,
 }: {
+  big?: boolean;
   onReview: () => void;
   onCopy: () => void;
   onDelete: () => void;
@@ -318,8 +332,8 @@ function RowActions({
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const iconSx = {
-    width: 32,
-    height: 32,
+    width: big ? 44 : 32,
+    height: big ? 44 : 32,
     borderRadius: "8px",
     color: "text.primary",
     backgroundColor: "rgba(255,255,255,0.07)",
@@ -328,7 +342,7 @@ function RowActions({
   };
 
   return (
-    <Stack direction="row" alignItems="center" justifyContent="flex-end" gap={0.8} height="100%">
+    <Stack direction="row" alignItems="center" justifyContent={big ? "flex-start" : "flex-end"} gap={big ? 1.2 : 0.8} height="100%">
       <Tooltip title={analyzed ? "Open analysis" : "Analyze"}>
         <IconButton
           onClick={onReview}
@@ -375,6 +389,105 @@ function RowActions({
           <Icon icon={confirmDelete ? "mdi:trash-can" : "mdi:trash-can-outline"} height={18} />
         </IconButton>
       </Tooltip>
+    </Stack>
+  );
+}
+
+const PHONE_PAGE = 25;
+type PhoneSort = "newest" | "oldest" | "accuracy" | "result";
+const OUTCOME_RANK = { Win: 0, Draw: 1, Loss: 2 } as const;
+
+/** Phone: cards instead of the grid; sortable, shown in steps of 25 so thousands of rows stay fast */
+function PhoneGameList({
+  games,
+  mainAccount,
+  myColorOf,
+  onOpen,
+  onDelete,
+}: {
+  games: Game[];
+  mainAccount: string;
+  myColorOf: (g: Game) => "white" | "black";
+  onOpen: (id: Game["id"]) => void;
+  onDelete: (id: Game["id"]) => void;
+}) {
+  const [sort, setSort] = useState<PhoneSort>("newest");
+  const [visible, setVisible] = useState(PHONE_PAGE);
+  const sorted = useMemo(() => {
+    const byDate = (a: Game, b: Game) => (b.date ?? "").localeCompare(a.date ?? "");
+    const acc = (g: Game) => g.eval?.accuracy[myColorOf(g)] ?? -1;
+    const rank = (g: Game) => OUTCOME_RANK[getOutcome(g, mainAccount) ?? "Draw"];
+    const arr = [...games];
+    if (sort === "newest") arr.sort(byDate);
+    else if (sort === "oldest") arr.sort((a, b) => -byDate(a, b));
+    else if (sort === "accuracy") arr.sort((a, b) => acc(b) - acc(a));
+    else arr.sort((a, b) => rank(a) - rank(b) || byDate(a, b));
+    return arr;
+  }, [games, sort, mainAccount, myColorOf]);
+
+  return (
+    <Stack gap={1}>
+      <Select
+        size="small"
+        value={sort}
+        onChange={(e) => {
+          setSort(e.target.value as PhoneSort);
+          setVisible(PHONE_PAGE);
+        }}
+        inputProps={{ "aria-label": "Sort games" }}
+        sx={{ "& .MuiSelect-select": { minHeight: "44px !important", display: "flex", alignItems: "center", fontSize: 16 } }}
+      >
+        <MenuItem value="newest">Sort: Newest first</MenuItem>
+        <MenuItem value="oldest">Sort: Oldest first</MenuItem>
+        <MenuItem value="accuracy">Sort: My accuracy</MenuItem>
+        <MenuItem value="result">Sort: Wins first</MenuItem>
+      </Select>
+      {!games.length && <Typography sx={{ opacity: 0.7 }}>No games found</Typography>}
+      {sorted.slice(0, visible).map((g) => {
+        const mine = myColorOf(g);
+        const acc = g.eval?.accuracy;
+        return (
+          <Box
+            key={g.id}
+            onClick={() => onOpen(g.id)}
+            sx={{ p: 1.2, borderRadius: 1.5, background: "var(--ca-panel-alt)", border: "1px solid var(--ca-border)" }}
+          >
+            <Typography fontWeight={700} fontSize="0.95rem" noWrap>
+              {g.white.name ?? "Unknown"} ({g.white.rating ?? "?"})
+            </Typography>
+            <Typography fontWeight={700} fontSize="0.95rem" noWrap>
+              {g.black.name ?? "Unknown"} ({g.black.rating ?? "?"})
+            </Typography>
+            <Stack direction="row" alignItems="center" flexWrap="wrap" columnGap={1.5} rowGap={0.5} mt={0.8} sx={{ fontSize: "0.8rem" }}>
+              <ResultBadge outcome={getOutcome(g, mainAccount)} score={g.result} />
+              <span>{g.date}</span>
+              <span>{formatTimeControl(g.timeControl, g.event)}</span>
+              {acc ? (
+                <span>
+                  Accuracy {acc[mine].toFixed(1)} / {acc[mine === "white" ? "black" : "white"].toFixed(1)}
+                  {g.eval && isEvalOutdated(g.eval) && <span style={{ color: "#f7c631" }}> outdated</span>}
+                </span>
+              ) : (
+                <span style={{ opacity: 0.7 }}>Not analyzed</span>
+              )}
+            </Stack>
+            <Box mt={0.8} onClick={(e) => e.stopPropagation()}>
+              <RowActions
+                big
+                onReview={() => onOpen(g.id)}
+                onCopy={() => navigator.clipboard?.writeText?.(g.pgn)}
+                onDelete={() => onDelete(g.id)}
+                analyzed={!!g.eval}
+              />
+            </Box>
+          </Box>
+        );
+      })}
+      {sorted.length > visible && (
+        <Button color="inherit" sx={{ minHeight: 44 }} onClick={() => setVisible((v) => v + PHONE_PAGE)}>
+          Show more ({sorted.length - visible} left)
+        </Button>
+      )}
     </Stack>
   );
 }

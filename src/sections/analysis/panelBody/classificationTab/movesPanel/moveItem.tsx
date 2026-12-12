@@ -1,3 +1,4 @@
+import { isPhone } from "@/lib/phone";
 import { MoveClassification } from "@/types/enums";
 import { Grid2 as Grid, Typography } from "@mui/material";
 import Image from "next/image";
@@ -40,7 +41,13 @@ function MoveItem({ san, moveClassification, moveIdx, moveColor, time, width = "
     if (!movePanel || !isInViewport(movePanel)) return;
 
     // beim Halten einer Pfeiltaste kein Smooth-Scroll (sonst Dauer-Layout pro Zug)
-    moveItem.scrollIntoView({ behavior: store.get(fastSteppingAtom) ? "auto" : "smooth", block: "center" });
+    const behavior = store.get(fastSteppingAtom) ? "auto" : "smooth";
+    const panel = moveItem.closest("#moves-panel");
+    if (isPhone() && panel) {
+      // Phone: the list is part of a scrolling page; move only the list, the board stays in view
+      const offset = moveItem.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+      panel.scrollBy({ behavior, top: offset - panel.clientHeight / 2 });
+    } else moveItem.scrollIntoView({ behavior, block: "center" });
   }, [isCurrentMove, moveIdx, store]);
 
   const handleClick = () => {

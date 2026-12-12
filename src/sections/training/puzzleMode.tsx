@@ -7,6 +7,7 @@ import { Icon } from "@/components/icon";
 import { Chess } from "chess.js";
 import { uciMoveParams } from "@/lib/chess";
 import PuzzleBoard, { BarBtn, BigBtn, MoveInfo, PuzzleBoardSkeleton, PuzzleStatus, ToMoveBanner, TrainingLayout, coachForMove } from "./puzzleBoard";
+import { isPhone } from "@/lib/phone";
 import CoachPanel from "./coachPanel";
 import { PackManifest, Puzzle, PuzzleFocus, humanizeTheme, isPuzzleValid, loadPackManifest, loadPuzzlePool, pickPuzzle, pickPuzzleWhere } from "./puzzles";
 import { FAMILIES } from "./openingsFamily";
@@ -247,6 +248,14 @@ export default function PuzzleMode() {
   };
 
   const total = useMemo(() => (puzzle ? Math.ceil((puzzle.moves.length - 1) / 2) : 1), [puzzle]);
+  const timer = puzzle ? (
+    <Stack direction="row" alignItems="center" gap={0.6}>
+      <Icon icon="mdi:timer-outline" height={22} />
+      <Typography fontFamily={H} fontWeight={800} fontSize="1.2rem">
+        {fmt(elapsed)}
+      </Typography>
+    </Stack>
+  ) : null;
   const progress = status === "correct" ? 100 : (movesDone / total) * 100;
   const provisional = stats.rd > 110;
 
@@ -284,21 +293,19 @@ export default function PuzzleMode() {
         </>
       }
     >
-      <ToMoveBanner color={puzzle ? (new Chess(puzzle.fen).turn() === "w" ? "Black" : "White") : undefined} />
-      <Stack direction="row" alignItems="center" gap={1}>
-        <Box component="img" src="/icons/sidebar/puzzle-piece.svg" alt="" width={28} height={28} />
-        <Typography fontFamily={H} fontWeight={800} fontSize="1.4rem" flexGrow={1}>
-          Puzzles
-        </Typography>
-        {puzzle && (
-          <Stack direction="row" alignItems="center" gap={0.6}>
-            <Icon icon="mdi:timer-outline" height={22} />
-            <Typography fontFamily={H} fontWeight={800} fontSize="1.2rem">
-              {fmt(elapsed)}
-            </Typography>
-          </Stack>
-        )}
-      </Stack>
+      <ToMoveBanner
+        color={puzzle ? (new Chess(puzzle.fen).turn() === "w" ? "Black" : "White") : undefined}
+        aside={timer}
+      />
+      {!isPhone() && (
+        <Stack direction="row" alignItems="center" gap={1}>
+          <Box component="img" src="/icons/sidebar/puzzle-piece.svg" alt="" width={28} height={28} />
+          <Typography fontFamily={H} fontWeight={800} fontSize="1.4rem" flexGrow={1}>
+            Puzzles
+          </Typography>
+          {timer}
+        </Stack>
+      )}
 
       <BackToCoach />
       <Stack direction="row" gap={1} flexWrap="wrap">
@@ -326,7 +333,9 @@ export default function PuzzleMode() {
 
       {themeLesson && <Chip clickable label={`Learn this: ${themeLesson.title}`} onClick={() => openLesson(themeLesson.id)} sx={{ alignSelf: "flex-start", fontWeight: 700 }} />}
 
-      <CoachPanel text={coach.text} mood={coach.mood} minHeight={90} />
+      <Box order={isPhone() ? -1 : undefined}>
+        <CoachPanel text={coach.text} mood={coach.mood} minHeight={90} />
+      </Box>
 
       <Stack direction="row" alignItems="center" justifyContent="space-between">
         <Stack direction="row" alignItems="baseline" gap={1}>

@@ -4,10 +4,10 @@
   <h1>Chess Analyzer</h1>
 
   <p><b>Analyze your own games with Stockfish 19, find what really costs you points, and train exactly that.</b><br>
-  A free Windows desktop app. Everything runs on your PC: no account, no subscription, no server.</p>
+  A free app for Windows and Android. Everything runs on your device: no account, no subscription, no server.</p>
 
   <p>
-    <a href="https://github.com/dennisoo/ChessAnalyzer/releases/latest"><b>⬇️ Download for Windows</b></a>
+    <a href="https://github.com/dennisoo/ChessAnalyzer/releases/latest"><b>⬇️ Download for Windows and Android</b></a>
     &nbsp;·&nbsp; <a href="#features">Features</a>
     &nbsp;·&nbsp; <a href="#screenshots">Screenshots</a>
     &nbsp;·&nbsp; <a href="#build-from-source">Build from source</a>
@@ -19,11 +19,25 @@
 
 ## Download and install
 
+### Windows
+
 1. Download **`Chess-Analyzer-Setup-<version>.exe`** from the [latest release](https://github.com/dennisoo/ChessAnalyzer/releases/latest) and run it (Windows 10/11, 64-bit).
 2. **Windows SmartScreen** may say "Windows protected your PC", because the installer is not code-signed. Click **More info → Run anyway**. Only do this for the file from the release page above.
 3. A short onboarding helps you pick a theme, a coach, your Chess.com account (optional) and the analysis depth.
 
 **Automatic updates:** the app checks this repository's releases on start, downloads new versions in the background and offers **Restart to update**. You can turn this off in **Settings → Updates and about**. Your games and progress are stored in `%APPDATA%\Chess Analyzer` and survive updates.
+
+### Android
+
+For phones with Android 10 or newer (64-bit ARM), with the same features in a phone layout.
+
+1. On the phone, download **`Chess-Analyzer-<version>.apk`** from the [latest release](https://github.com/dennisoo/ChessAnalyzer/releases/latest) and open it.
+2. Android asks whether your browser may install apps: allow it for this file. Google Play Protect may warn about an unknown developer, because the app is not in the Play Store.
+3. To bring your games from the PC, use **Settings → Backup → Export backup** there and **Choose backup file** on the phone.
+
+**Updates:** the app tells you when a new version is out and opens the download. Your data stays. **Speed:** a phone is slower than a PC; on a Galaxy S10 Lite a game takes about 40 seconds with *Fast* and 3 minutes with *Balanced*.
+
+**Open a game:** share a PGN or a Lichess game link to Chess Analyzer. Chess.com links work for your own recent games.
 
 ## Browser extension
 
@@ -45,7 +59,7 @@ The extension adds an **Open in Chess Analyzer** button to finished games on Che
 | 🧩 | **Puzzles** | Rated puzzles and Puzzle Sprint from the Lichess puzzle database, filterable by theme and opening. Plus checkmate patterns. |
 | ♟️ | **Play vs coach** | Levels 1–13 (about Elo 400–2800) or full strength, with clocks. *Training* mode gives hints and move ratings as you play. |
 | 🧪 | **Sandbox** | Live multi-line evaluation, arrows and a position editor. |
-| 💾 | **Backup** | Export everything to one file and restore or merge it on another PC. [Details](docs/backup.md) |
+| 💾 | **Backup** | Export everything to one file and restore or merge it on another PC or phone. [Details](docs/backup.md) |
 | 🎨 | **Make it yours** | Six themes, board colors, 14 free piece sets, your own background, several coaches and optional [asset packs](#asset-packs-and-coaches). |
 
 ## Screenshots
@@ -72,6 +86,7 @@ cd chess-analyzer
 npm install
 npm run desktop:dev      # dev mode with hot reload
 npm run desktop:build    # Windows installer in dist-desktop/
+npm run android:build    # Android app, see docs/android.md
 ```
 
 Stockfish 19 (`engines-native/stockfish.exe`, official `x86-64-bmi2` build, GPLv3) is included. Commands, project structure, troubleshooting and the release process are in [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -85,7 +100,7 @@ All bundled graphics, sounds and fonts are original work or freely licensed, so 
 | **Asset pack** (pieces, sounds, icons, background) | `asset-packs/<name>/` with `manifest.json` | [asset-packs/README.md](asset-packs/README.md) |
 | **Coach** (one image per mood) | `coaches/<name>/` | [coaches/README.md](coaches/README.md) |
 
-Switch packs in **Settings → Asset pack** (Off, Board only, Full look) and coaches in **Settings → Coach**. These folders are git-ignored, so private files never end up in the repository.
+Switch packs in **Settings → Asset pack** (Off, Board only, Full look) and coaches in **Settings → Coach**. On Android, import a ZIP of the folder in the same settings. These folders are git-ignored, so private files never end up in the repository.
 
 ## License and attribution
 

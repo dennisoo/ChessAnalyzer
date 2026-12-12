@@ -1,5 +1,6 @@
 import { UpdateState, getDesktopBridge } from "@/lib/desktop";
-import { Alert, Button, LinearProgress, Snackbar } from "@mui/material";
+import { isPhone } from "@/lib/phone";
+import { Alert, Button, LinearProgress, Snackbar, Stack } from "@mui/material";
 import { useEffect, useState } from "react";
 
 /** Update-Status aus dem Hauptprozess (undefined im Browser) */
@@ -25,19 +26,30 @@ export default function UpdateNotice() {
   const key = `${state?.status}:${state?.newVersion}`;
   const downloading = state?.status === "downloading";
   const ready = state?.status === "downloaded";
-  const open = (downloading || ready) && dismissed !== key;
+  const available = state?.status === "available";
+  const open = (downloading || ready || available) && dismissed !== key;
 
   return (
     <Snackbar
       open={open}
       anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+      sx={isPhone() ? { bottom: "calc(var(--ca-nav-h) + 8px)" } : undefined}
     >
       <Alert
         severity={ready ? "success" : "info"}
         variant="filled"
         onClose={() => setDismissed(key)}
         action={
-          ready ? (
+          available ? (
+            <Stack gap={1}>
+              <Button color="inherit" variant="outlined" size="small" onClick={() => getDesktopBridge()?.updates?.install()}>
+                Download
+              </Button>
+              <Button color="inherit" size="small" onClick={() => setDismissed(key)}>
+                Later
+              </Button>
+            </Stack>
+          ) : ready ? (
             <Button
               color="inherit"
               variant="outlined"
@@ -50,7 +62,9 @@ export default function UpdateNotice() {
         }
         sx={{ minWidth: 320 }}
       >
-        {ready ? (
+        {available ? (
+          `Chess Analyzer ${state?.newVersion} is available. Download it, then open the file to update. Your data stays.`
+        ) : ready ? (
           <>
             Chess Analyzer {state?.newVersion} is ready. Restart to install it,
             or it installs when you quit.

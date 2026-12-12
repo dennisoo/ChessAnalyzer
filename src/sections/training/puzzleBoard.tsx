@@ -12,6 +12,7 @@ import { useScreenSize } from "@/hooks/useScreenSize";
 import { useBoardRect } from "@/hooks/useBoardRect";
 import { uciMoveParams } from "@/lib/chess";
 import { getTitleBarHeight } from "@/lib/desktop";
+import { isPhone, phoneBarSx } from "@/lib/phone";
 import { playPuzzleFailedSound, playPuzzleSolvedSound } from "@/lib/sounds";
 import { Color, MoveClassification } from "@/types/enums";
 import { REFUTE_COLOR, REFUTE_SHOW_MS } from "./courses/refutation";
@@ -390,7 +391,9 @@ const GREEN = "#81b64c";
 /** Brett links, Panel rechts: so hoch wie das Brett, Inhalt scrollt, `footer` (Aktionsleiste) unten fixiert */
 /** Brettgröße der Trainingsseiten; 900 ist der md-Layout-Breakpoint (wie play/board.tsx) */
 export const puzzleBoardSize = (screenSize: { width: number; height: number }, top: number) =>
-  window.innerWidth < 900
+  isPhone()
+    ? screenSize.width
+    : window.innerWidth < 900
     ? Math.min(screenSize.width, screenSize.height - 150)
     : // Same proportions as Game Analysis (520px panel, 24px gap, 48px left where analysis has its eval bar);
       // the layout starts `top - ANALYSIS_TOP` lower than the analysis board (tab bar, headers), so that much less height
@@ -440,6 +443,24 @@ export function TrainingLayout({
     const y = Math.round(rowRef.current?.getBoundingClientRect().top ?? top);
     if (y !== top) setTop(y);
   });
+  // Phone: board, then the content in page flow, then the actions always in thumb reach
+  if (isPhone())
+    return (
+      <Stack ref={rowRef} gap={0.5}>
+        {board}
+        <Box borderRadius={2} sx={{ background: "var(--ca-panel)", boxShadow: "0 4px 0 0 var(--ca-shadow)" }}>
+          <Stack p={1} gap={1.25}>
+            {children}
+          </Stack>
+          {footer && (
+            <Stack direction="row" alignItems="center" gap={1} p={1} sx={{ ...phoneBarSx, borderRadius: "0 0 8px 8px" }}>
+              {footer}
+            </Stack>
+          )}
+        </Box>
+      </Stack>
+    );
+
   return (
     // centred like Game Analysis; stretch: the panel spans the whole board column (both name rows included)
     <Box ref={rowRef} display="flex" flexWrap="wrap" gap={{ xs: 4, md: 3 }} justifyContent="center" alignItems="stretch">
@@ -477,33 +498,35 @@ export function TrainingLayout({
 }
 
 /** "White/Black to move" header at the top of a training panel */
-export function ToMoveBanner({ color }: { color?: "White" | "Black" }) {
+export function ToMoveBanner({ color, aside }: { color?: "White" | "Black"; aside?: ReactNode }) {
+  const phone = isPhone();
   return (
     <Stack
       direction="row"
       alignItems="center"
       justifyContent="center"
       gap={1.5}
-      px={2}
-      py={1.8}
-      sx={{ bgcolor: "rgba(0,0,0,0.3)", borderRadius: 2, mx: -1, mt: -1 }}
+      px={phone ? 1.5 : 2}
+      py={phone ? 0.5 : 1.8}
+      sx={{ bgcolor: "rgba(0,0,0,0.3)", borderRadius: 2, order: phone ? -2 : undefined, mx: phone ? 0 : -1, mt: phone ? 0 : -1 }}
     >
       {color ? (
         <>
           <Box
-            width={28}
-            height={28}
+            width={phone ? 20 : 28}
+            height={phone ? 20 : 28}
             borderRadius="4px"
             bgcolor={color === "White" ? "#fff" : "#000"}
             border="2px solid rgba(255,255,255,0.7)"
           />
-          <Typography fontFamily="var(--ca-heading-font)" fontWeight={800} fontSize="1.5rem">
+          <Typography fontFamily="var(--ca-heading-font)" fontWeight={800} fontSize={phone ? "1.1rem" : "1.5rem"}>
             {color} to move
           </Typography>
         </>
       ) : (
         <Skeleton width={140} height={26} />
       )}
+      {phone && aside && <Box ml="auto">{aside}</Box>}
     </Stack>
   );
 }

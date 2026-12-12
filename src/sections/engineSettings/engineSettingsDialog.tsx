@@ -10,6 +10,7 @@ import {
   Stack,
   ButtonBase,
   Divider,
+  IconButton,
 } from "@mui/material";
 import {
   engineNameAtom,
@@ -21,6 +22,8 @@ import CoachOptions from "./coachOptions";
 import { useAtomLocalStorage } from "@/hooks/useAtomLocalStorage";
 import { useEffect, useState } from "react";
 import { getDesktopBridge } from "@/lib/desktop";
+import { isAndroidApp, isPhone } from "@/lib/phone";
+import { Icon } from "@/components/icon";
 import { useAtom } from "jotai";
 import { BOARD_COLORS, BoardColorName, boardColorAtom, pieceSetAtom } from "@/components/board/states";
 import Image from "next/image";
@@ -150,9 +153,14 @@ export default function EngineSettingsDialog({ open, onClose }: Props) {
 
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
-      <DialogTitle variant="h5" sx={{ paddingBottom: 1 }}>
+    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth fullScreen={isPhone()}>
+      <DialogTitle variant="h5" sx={{ paddingBottom: 1, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         Settings
+        {isPhone() && (
+          <IconButton aria-label="Close settings" onClick={onClose} sx={{ width: 44, height: 44 }}>
+            <Icon icon="mdi:close" height={24} />
+          </IconButton>
+        )}
       </DialogTitle>
       <DialogContent sx={{ paddingBottom: 0 }}>
         <Section title="Appearance">
@@ -211,7 +219,9 @@ export default function EngineSettingsDialog({ open, onClose }: Props) {
 
         <Section title="Engine and analysis">
           <Typography variant="body2">
-            All analysis runs on the desktop app&apos;s native Stockfish 19.
+            {isAndroidApp()
+              ? "All analysis runs on this phone with Stockfish 19."
+              : "All analysis runs on the desktop app's native Stockfish 19."}
             {!isNativeEngineAvailable() && (
               <Typography component="span" color="error" display="block" mt={0.5}>
                 {NATIVE_ENGINE_MISSING}
@@ -304,7 +314,7 @@ export default function EngineSettingsDialog({ open, onClose }: Props) {
           </Button>
         </DialogActions>
       </Dialog>
-      <DialogActions sx={{ m: 1 }}>
+      <DialogActions sx={{ m: 1, flexWrap: "wrap" }}>
         {/* Lizenzhinweis (AGPL-3.0) */}
         <Typography
           component="a"
@@ -316,7 +326,7 @@ export default function EngineSettingsDialog({ open, onClose }: Props) {
         >
           Chess Analyzer (AGPL-3.0, based on Chesskit). Not affiliated with Chess.com or Lichess.
         </Typography>
-        <Button variant="contained" onClick={onClose}>
+        <Button variant="contained" onClick={onClose} sx={isPhone() ? { minHeight: 44 } : undefined}>
           Close
         </Button>
       </DialogActions>

@@ -245,7 +245,7 @@ const loadActivePack = () => {
   const saved = readPackSettings();
   const chosen = saved
     ? packs.find((p) => p.id === saved.id)
-    : packs.find((p) => p.id === "chesscom") ?? packs[0];
+    : packs[0];
   if (!chosen) return;
   const mode = saved?.mode ?? (chosen.hasPartial ? "partial" : "full");
   if (mode === "off") return;

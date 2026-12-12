@@ -10,6 +10,8 @@ interface Props {
   height: number;
   boardOrientation?: Color;
   currentPositionAtom?: PrimitiveAtom<CurrentPosition>;
+  /** Horizontal bar above the board (phone); the side at the bottom of the board fills from the left */
+  flat?: boolean;
 }
 
 const EMPTY_POSITION_ATOM = atom<CurrentPosition>({});
@@ -44,6 +46,7 @@ export default function EvaluationBar({
   height,
   boardOrientation,
   currentPositionAtom = EMPTY_POSITION_ATOM,
+  flat = false,
 }: Props) {
   const position = useAtomValue(currentPositionAtom);
   // Startwert direkt aus der aktuellen Stellung: sonst startet die Bar bei 50 %
@@ -71,6 +74,44 @@ export default function EvaluationBar({
       prev.whiteBarPercentage === evalBar.whiteBarPercentage && prev.label === evalBar.label ? prev : evalBar
     );
   }, [position]);
+
+  if (flat) {
+    const white = boardOrientation === Color.White;
+    const share = white ? evalBar.whiteBarPercentage : 100 - evalBar.whiteBarPercentage;
+    // The label sits on the side that is better, like in the vertical bar
+    const labelLeft = evalBar.whiteBarPercentage >= 50 === white;
+    return (
+      <Box
+        role="img"
+        aria-label={`Evaluation ${evalBar.label}`}
+        sx={{
+          position: "relative",
+          width: "100%",
+          height: 20,
+          borderRadius: "4px",
+          overflow: "hidden",
+          backgroundColor: white ? CLASSIC_COLORS.evalBlack : CLASSIC_COLORS.evalWhite,
+        }}
+      >
+        <Box
+          sx={{
+            height: "100%",
+            width: "100%",
+            transformOrigin: "left",
+            transform: `scaleX(${share / 100})`,
+            transition: animate ? "transform 0.6s ease-out" : "none",
+            backgroundColor: white ? CLASSIC_COLORS.evalWhite : CLASSIC_COLORS.evalBlack,
+          }}
+        />
+        <Typography
+          color={evalBar.whiteBarPercentage >= 50 ? TEXT_ON_WHITE : TEXT_ON_DARK}
+          sx={{ ...evalTextSx, py: 0, px: 1, width: "auto", position: "absolute", top: "50%", transform: "translateY(-50%)", [labelLeft ? "left" : "right"]: 0 }}
+        >
+          {evalBar.label}
+        </Typography>
+      </Box>
+    );
+  }
 
   return (
     <Grid

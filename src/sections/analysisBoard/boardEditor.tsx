@@ -1,3 +1,4 @@
+import { isPhone } from "@/lib/phone";
 import { useMemo, useState } from "react";
 import { DEFAULT_POSITION, validateFen } from "chess.js";
 import { isLegalPosition } from "@/lib/chess";
@@ -126,7 +127,9 @@ export default function BoardEditor({ initialFen, onApply }: Props) {
   return (
     <Stack gap={1.5} width="100%" sx={{ overflowY: "auto", pr: 0.5 }}>
       <Typography fontSize="0.85rem" sx={{ opacity: 0.8 }}>
-        Pick a piece, then click squares to place it. Right-click removes a piece.
+        {isPhone()
+          ? "Pick a piece, then tap squares to place it. Pick the eraser, then tap a piece to remove it."
+          : "Pick a piece, then click squares to place it. Right-click removes a piece."}
       </Typography>
 
       {/* Figuren-Palette */}

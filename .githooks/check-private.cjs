@@ -32,7 +32,7 @@ if (process.argv.includes("--self-test")) {
   const h = new Set([sha(Buffer.from("pack-icon"))]);
   const e = (p, s) => ({ path: p, read: () => Buffer.from(s) });
   assert.deepStrictEqual(check([e("asset-packs/README.md", "x"), e("coaches/README.md", "x"), e("docs/a.png", "other")], h), []);
-  assert.strictEqual(check([e("asset-packs/x/manifest.json", "x"), e("coaches/rem/hello.png", "x")], h).length, 2);
+  assert.strictEqual(check([e("asset-packs/x/manifest.json", "x"), e("coaches/x/hello.png", "x")], h).length, 2);
   assert.strictEqual(check([e("docs/screenshots/copy.png", "pack-icon")], h).length, 1);
   console.log("check-private self-test ok");
   process.exit(0);

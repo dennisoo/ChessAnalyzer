@@ -12,6 +12,7 @@ import {
 import { useMemo } from "react";
 import { useScreenSize } from "@/hooks/useScreenSize";
 import { getTitleBarHeight } from "@/lib/desktop";
+import { isPhone } from "@/lib/phone";
 import { Color } from "@/types/enums";
 import Board from "@/components/board";
 import { usePlayersData } from "@/hooks/usePlayersData";
@@ -27,6 +28,8 @@ export default function BoardContainer() {
   const boardSize = useMemo(() => {
     const width = screenSize.width;
     const height = screenSize.height;
+
+    if (isPhone()) return width;
 
     // 1200 is the lg layout breakpoint
     if (window?.innerWidth < 1200) {

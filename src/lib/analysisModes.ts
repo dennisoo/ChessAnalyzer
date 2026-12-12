@@ -1,4 +1,5 @@
 import { atomWithStorage } from "jotai/utils";
+import { isAndroidApp } from "@/lib/phone";
 
 /**
  * Analyse-Modi. `criticalDepth` = adaptiv: erst alles mit `depth`, dann die Stellungen
@@ -84,6 +85,13 @@ export const BULK_MODES: AnalysisMode[] = [
     secondsPerGame: 35,
   },
 ];
+
+// Times above are from a PC. A Galaxy S10 Lite (4 engines, measured 2026-12-12) needs about 6.5 times as long:
+// depth 14 = 35 s for 41 moves, depth 18 = 182 s for 44 moves
+if (isAndroidApp()) {
+  for (const m of [...Object.values(REVIEW_MODES), ...BULK_MODES]) m.secondsPerGame *= 6.5;
+  REVIEW_MODES.fast.description = "Depth 14. Quick look, well under a minute for most games.";
+}
 
 /** Kurztext wie "depth 14 · critical 22" */
 export const describeDepth = (depth?: number, criticalDepth?: number) =>

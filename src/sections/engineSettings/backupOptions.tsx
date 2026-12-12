@@ -10,6 +10,7 @@ import {
   ImportMode,
 } from "@/lib/backup";
 import { getDesktopBridge } from "@/lib/desktop";
+import { isAndroidApp } from "@/lib/phone";
 import {
   Alert,
   Box,
@@ -71,13 +72,14 @@ function Card({ icon, color, title, text, children }: { icon: string; color: str
 /** Settings -> Backup: one file with all games, analyses, training progress and settings (desktop only) */
 export default function BackupOptions() {
   const bridge = getDesktopBridge()?.backup;
+  const android = isAndroidApp();
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState("");
   const [savedTo, setSavedTo] = useState("");
   const [preview, setPreview] = useState<{ name: string; data: BackupData; current: BackupData["counts"] } | null>(null);
   const [mode, setMode] = useState<ImportMode>("merge");
 
-  if (!bridge) return <Typography variant="body2">Backups are available in the desktop app.</Typography>;
+  if (!bridge) return <Typography variant="body2">Backups are available in the app.</Typography>;
 
   const progress = (label: string, fraction?: number) => setBusy({ label, fraction });
 
@@ -153,7 +155,7 @@ export default function BackupOptions() {
         icon="ri:save-3-line"
         color="success.main"
         title="Export backup"
-        text="Saves all games with their analyses, training progress, repertoire, weaknesses and settings in one file. Use it to move to another PC or keep a copy."
+        text={`Saves all games with their analyses, training progress, repertoire, weaknesses and settings in one file. Use it to move to another ${android ? "device" : "PC"} or keep a copy.${android ? " The Windows app reads the same file." : ""}`}
       >
         <Button variant="contained" onClick={exportNow} disabled={!!busy}>
           Export backup
@@ -162,7 +164,7 @@ export default function BackupOptions() {
           <Stack direction="row" alignItems="center" gap={1} flexWrap="wrap" sx={{ mt: 1 }}>
             <Typography variant="body2" sx={{ wordBreak: "break-all" }}>Saved to {savedTo}</Typography>
             <Button size="small" color="inherit" onClick={() => bridge.show(savedTo)}>
-              Show in folder
+              {android ? "Share" : "Show in folder"}
             </Button>
           </Stack>
         )}
@@ -194,7 +196,7 @@ export default function BackupOptions() {
                 <TableRow>
                   <TableCell />
                   <TableCell align="right">In backup</TableCell>
-                  <TableCell align="right">On this PC</TableCell>
+                  <TableCell align="right">{android ? "On this phone" : "On this PC"}</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -237,7 +239,7 @@ export default function BackupOptions() {
             </RadioGroup>
             {mode === "replace" && (
               <Alert severity="warning" icon={<Icon icon="mdi:alert-circle-outline" />} sx={{ mt: 1.5 }}>
-                {`Replace removes ${preview.current.games} games and all progress on this PC. A safety copy is saved first (in the app's backups folder), so you can go back.`}
+                {`Replace removes ${preview.current.games} games and all progress on this ${android ? "phone" : "PC"}. A safety copy is saved first (in ${android ? "Downloads/Chess Analyzer" : "the app's backups folder"}), so you can go back.`}
               </Alert>
             )}
             <ProgressLine busy={busy} />

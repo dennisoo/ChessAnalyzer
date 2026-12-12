@@ -35,6 +35,7 @@ import { coachStyleAtom } from "../analysis/review/states";
 import { useCustomCoachImages } from "../analysis/review/customCoach";
 import { DEFAULT_ENGINE } from "@/constants";
 import { getTitleBarHeight } from "@/lib/desktop";
+import { isPhone } from "@/lib/phone";
 import { PlayClock } from "./gameInProgress";
 import { PositionEval } from "@/types/eval";
 import { Arrow } from "react-chessboard/dist/chessboard/types";
@@ -302,6 +303,8 @@ export default function BoardContainer() {
     const width = screenSize.width;
     const height = screenSize.height;
 
+    if (isPhone()) return width;
+
     // 900 is the md layout breakpoint
     if (window?.innerWidth < 900) {
       return Math.min(width, height - 150);
@@ -356,7 +359,7 @@ export default function BoardContainer() {
 
   const evalBar = training && (isGameInProgress || plies > 0);
   // Without the bar its 48px stay reserved on the left: board size and position never change between modes
-  const barSpace = evalBar || window.innerWidth < 900 ? 0 : 48;
+  const barSpace = evalBar || isPhone() || window.innerWidth < 900 ? 0 : 48;
   return (
     <Box width={boardSize} pl={`${barSpace}px`} flexShrink={0}>
     <Board

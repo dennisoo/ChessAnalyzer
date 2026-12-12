@@ -4,6 +4,7 @@ import { atomWithStorage } from "jotai/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useAnalysesSig } from "@/hooks/useAnalysesSig";
 import { loadAnalyzedGames, PHASES } from "@/sections/home/stats/analyzedGames";
+import { isPhone } from "@/lib/phone";
 import Image from "next/image";
 import { Box, Stack, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import { mainAccountAtom } from "@/sections/mainAccount/states";
@@ -92,7 +93,7 @@ export default function MyStats() {
       {!stats ? (
         <Typography sx={{ opacity: 0.7 }}>No analyzed games in this range.</Typography>
       ) : (
-      <Stack direction="row" gap={1.5} flexWrap="wrap">
+      <Stack direction="row" gap={1.5} flexWrap="wrap" sx={isPhone() ? { display: "grid", gridTemplateColumns: "1fr 1fr" } : undefined}>
         <Tile label="Games analyzed" value={`${stats.games}`} />
         {stats.accuracy !== undefined && <Tile label="Avg. accuracy" value={stats.accuracy.toFixed(1)} highlight />}
         {stats.elo !== undefined && <Tile label="Avg. game rating" value={`${Math.round(stats.elo)}`} />}
@@ -124,7 +125,7 @@ function Tile({
 }) {
   return (
     <Stack
-      minWidth={130}
+      minWidth={isPhone() ? 0 : 130}
       px={1.8}
       py={1.2}
       gap={0.4}

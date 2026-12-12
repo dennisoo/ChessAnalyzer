@@ -6,6 +6,7 @@ import { CoachMood } from "../../../analysis/review/coachFace";
 import CoachPanel from "../../coachPanel";
 import { BarBtn, BigBtn, ToMoveBanner, TrainingLayout } from "../../puzzleBoard";
 import type { Lesson } from "../types";
+import { isPhone } from "@/lib/phone";
 
 const H = "var(--ca-heading-font)";
 /** Pause before a finished step moves on by itself */
@@ -62,6 +63,8 @@ export function StepShell({
 }) {
   const { lesson, i, sIdx, sTotal, points } = nav;
   const last = i === lesson.steps.length - 1;
+  // Phone: the coach right under the "to move" banner, title and score dots after it
+  const first = isPhone() ? -1 : undefined;
   const auto = useAutoNext(nav, autoNext && !stepper?.next);
   return (
     <TrainingLayout
@@ -90,7 +93,7 @@ export function StepShell({
     >
       {toMove && <ToMoveBanner color={toMove} />}
       <Stack gap={0.8}>
-        <Typography fontFamily={H} fontWeight={800} fontSize="1.3rem">
+        <Typography fontFamily={H} fontWeight={800} fontSize={first ? "1rem" : "1.3rem"}>
           {lesson.title} · {sIdx >= 0 ? `Exercise ${sIdx + 1} of ${sTotal}` : `Step ${i + 1} of ${lesson.steps.length}`}
         </Typography>
         {sIdx >= 0 && (
@@ -101,8 +104,10 @@ export function StepShell({
           </Stack>
         )}
       </Stack>
-      {above}
-      <CoachPanel text={coach} mood={mood} hint={hint} minHeight={110} />
+      {above && <Box order={first}>{above}</Box>}
+      <Box order={first}>
+        <CoachPanel text={coach} mood={mood} hint={hint} minHeight={110} />
+      </Box>
       {children}
     </TrainingLayout>
   );

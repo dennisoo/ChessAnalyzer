@@ -14,6 +14,7 @@ import {
 } from "@mui/material";
 import { Icon } from "@/components/icon";
 import { mainAccountAtom } from "@/sections/mainAccount/states";
+import { isPhone } from "@/lib/phone";
 import { TimeClass } from "@/lib/chessComHistory";
 import { BULK_MODES, describeDepth } from "@/lib/analysisModes";
 import { NATIVE_ENGINE_MISSING, isNativeEngineAvailable } from "@/hooks/useEngine";
@@ -121,7 +122,7 @@ export default function BulkAnalysis({
 
       {!mainAccount ? (
         <Typography sx={{ opacity: 0.8 }}>
-          Link your Chess.com account first (bottom left).
+          Link your Chess.com account first ({isPhone() ? "under More" : "bottom left"}).
         </Typography>
       ) : (
         <Stack gap={1.5}>
@@ -242,7 +243,7 @@ export default function BulkAnalysis({
 
           <Typography fontSize="0.8rem" sx={{ opacity: 0.6 }}>
             Runs locally with native Stockfish 19. It keeps running in the
-            background if you switch pages (progress shows in the sidebar). &quot;Critical&quot; moves are the ones the first pass flags
+            background if you switch pages ({isPhone() ? "progress shows above the navigation" : "progress shows in the sidebar"}). &quot;Critical&quot; moves are the ones the first pass flags
             (mistakes, blunders, missed wins, great moves); only those positions
             are searched deeper.
           </Typography>

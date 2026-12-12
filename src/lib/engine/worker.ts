@@ -1,6 +1,7 @@
 import { EngineWorker } from "@/types/engine";
 import { isIosDevice, isMobileDevice } from "./shared";
 import { getNativeEngineBridge } from "@/lib/desktop";
+import { isAndroidApp } from "@/lib/phone";
 
 /** enginePath für die native Engine der Desktop-App (statt einer .js-Datei) */
 export const NATIVE_ENGINE_PATH = "native:stockfish";
@@ -65,7 +66,7 @@ const getNativeEngineWorker = (): EngineWorker => {
       }
       // Ein Thread pro Instanz: parallel wird über mehrere Instanzen analysiert
       bridge.send(newId, "setoption name Threads value 1");
-      bridge.send(newId, "setoption name Hash value 64");
+      bridge.send(newId, `setoption name Hash value ${isAndroidApp() ? 32 : 64}`);
       for (const command of pending.splice(0)) bridge.send(newId, command);
     })
     .catch((error) => {
@@ -111,7 +112,8 @@ export const getRecommendedWorkersNb = (): number => {
 
   const maxWorkersNbFromMemory =
     "deviceMemory" in navigator && typeof navigator.deviceMemory === "number"
-      ? Math.max(1, Math.round(navigator.deviceMemory))
+      ? // Android: each engine process needs about 180 MB of its own
+        Math.max(1, Math.round(navigator.deviceMemory / (isAndroidApp() ? 2 : 1)))
       : 4;
 
   const maxWorkersNbFromDevice = isIosDevice() ? 2 : isMobileDevice() ? 4 : 8;

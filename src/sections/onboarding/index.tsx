@@ -15,6 +15,7 @@ import { pendingWeaknessScanAtom } from "../home/weaknesses/states";
 import { mainAccountAtom } from "../mainAccount/states";
 import { coachStyleAtom } from "../analysis/review/states";
 import { CoachAvatar } from "../analysis/review/coachBubble";
+import { isPhone } from "@/lib/phone";
 import { useCustomCoachImages } from "../analysis/review/customCoach";
 
 export const onboardingDoneAtom = atomWithStorage("onboardingDone", false, undefined, { getOnInit: true });
@@ -269,7 +270,14 @@ export default function Onboarding() {
         </Stack>
       </Stack>
 
-      <Stack direction="row" alignItems="center" justifyContent="space-between" p={2.5}>
+      <Stack
+        direction="row"
+        alignItems="center"
+        justifyContent="space-between"
+        p={2.5}
+        // Phone: Back/Next stay visible while a long step scrolls
+        sx={isPhone() ? { position: "sticky", bottom: 0, zIndex: 1, mt: "auto", background: "var(--ca-panel)", borderTop: "1px solid var(--ca-border)" } : undefined}
+      >
         <Button variant="outlined" onClick={() => setStep(step - 1)} sx={{ visibility: step ? "visible" : "hidden" }}>
           Back
         </Button>

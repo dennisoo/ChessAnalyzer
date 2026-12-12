@@ -16,6 +16,7 @@ import { Icon } from "@/components/icon";
 import { moveLineUciToSan } from "@/lib/chess";
 import { useEffect, useRef, useState } from "react";
 import UndoMoveButton from "./undoMoveButton";
+import { isPhone, phoneBarSx } from "@/lib/phone";
 import { getOutcome } from "./outcome";
 import { CoachLineKey, coachLine } from "@/lib/playCoach";
 import { Color } from "@/types/enums";
@@ -131,7 +132,12 @@ export default function GameInProgress() {
 
   return (
     // fixed 2x2 grid: label changes and the takeback button never move anything
-    <Box display="grid" gridTemplateColumns="1fr 1fr" gap={1.5}>
+    <Box
+      display="grid"
+      gridTemplateColumns="1fr 1fr"
+      gap={isPhone() ? 1 : 1.5}
+      sx={isPhone() ? { ...phoneBarSx, mx: -1.5, mb: -1.5, p: 1 } : undefined}
+    >
       <Button
         variant="outlined"
         onClick={handleOfferDraw}

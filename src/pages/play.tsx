@@ -12,17 +12,19 @@ import {
 import CoachPanel from "@/sections/training/coachPanel";
 import { Box, Stack } from "@mui/material";
 import { useAtomValue } from "jotai";
+import { isPhone } from "@/lib/phone";
 
 export default function Play() {
   const isGameInProgress = useAtomValue(isGameInProgressAtom);
   const hasMoves = useAtomValue(gameAtom).history().length > 0;
   const coachLine = useAtomValue(coachLineAtom);
+  const phone = isPhone();
 
   return (
     <Stack
       direction="row"
       flexWrap="wrap"
-      gap={{ xs: 4, md: 3 }}
+      gap={phone ? 1 : { xs: 4, md: 3 }}
       justifyContent="center"
       // stretch: like the game review, the panel spans the whole board column
       alignItems="stretch"
@@ -44,9 +46,9 @@ export default function Play() {
       {/* md+: absolute, so the content never makes the row taller than the board column; it scrolls instead */}
       <Stack
         gap={2}
-        p={2.5}
+        p={phone ? 1.5 : 2.5}
         position={{ xs: "relative", md: "absolute" }}
-        sx={{ inset: { md: 0 }, overflowY: "auto" }}
+        sx={{ inset: { md: 0 }, overflowY: phone ? undefined : "auto" }}
       >
         {(isGameInProgress || hasMoves) && (
           <CoachPanel

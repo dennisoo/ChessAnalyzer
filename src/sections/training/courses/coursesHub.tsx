@@ -6,6 +6,7 @@ import { useAtom, useAtomValue } from "jotai";
 import { Box, Button, Chip, LinearProgress, Stack, Typography } from "@mui/material";
 import { Icon } from "@/components/icon";
 import NavLink from "@/components/NavLink";
+import { isPhone } from "@/lib/phone";
 import CoachPanel from "../coachPanel";
 import { nestedSx } from "../openingsInfo";
 import { puzzleRatingAtom } from "../states";
@@ -72,12 +73,14 @@ function Hub() {
   return (
     <Stack gap={2}>
       <Stack gap={2} sx={panelSx}>
-        <Typography fontFamily={H} fontWeight={800} fontSize="1.6rem">
-          Courses
-        </Typography>
+        {!isPhone() && (
+          <Typography fontFamily={H} fontWeight={800} fontSize="1.6rem">
+            Courses
+          </Typography>
+        )}
         <CoachPanel text={text} mood="hello" minHeight={90} />
       </Stack>
-      <Box display="grid" gridTemplateColumns={{ xs: "1fr", md: "repeat(3, 1fr)" }} gap={2}>
+      <Box display="grid" gridTemplateColumns={{ xs: "minmax(0, 1fr)", md: "repeat(3, 1fr)" }} gap={2}>
         {LEVELS.map((l) => (
           <LevelCard key={l.id} level={l} advice={advice[l.id]} />
         ))}

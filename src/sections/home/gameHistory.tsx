@@ -20,10 +20,13 @@ import {
 import CountryFlag from "@/components/countryFlag";
 import PlayerAvatar from "@/components/playerAvatar";
 import ResultIcon from "@/components/resultIcon";
+import { isPhone } from "@/lib/phone";
 
 const PAGE_SIZE = 20;
 // Spalten des Spielverlaufs
 const COLUMNS = "5.5rem minmax(12rem, 1fr) 4.5rem 11rem 3.5rem 7.5rem";
+// Phone: three columns, date/accuracy/action in a second line
+const PHONE_COLUMNS = "3.5rem minmax(0, 1fr) 3.5rem";
 
 export const TIME_CLASS_ICONS: Record<TimeClass, { icon: string | IconifyIcon; color: string }> = {
   bullet: { icon: BULLET_ICON, color: "#e3aa24" },
@@ -140,7 +143,7 @@ export default function GameHistory({ username }: { username: string }) {
         </Button>
       </Stack>
 
-      <Box
+      {!isPhone() && <Box
         display="grid"
         gridTemplateColumns={COLUMNS}
         alignItems="center"
@@ -154,7 +157,7 @@ export default function GameHistory({ username }: { username: string }) {
         <HeaderCell center>Accuracy</HeaderCell>
         <HeaderCell center>Moves</HeaderCell>
         <HeaderCell center>Date</HeaderCell>
-      </Box>
+      </Box>}
 
       {archives.isError && (
         <Typography color="error" p={2}>
@@ -251,11 +254,17 @@ const GameRow = memo(function GameRow({
   const myScore = myColor === "white" ? whiteScore : blackScore;
   const outcome = myScore === "1" ? "win" : myScore === "0" ? "loss" : "draw";
   const tc = TIME_CLASS_ICONS[game.timeClass] ?? TIME_CLASS_ICONS.rapid;
+  const phone = isPhone();
+  const dateText = new Date(game.endTime * 1000).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
 
   return (
     <Box
       display="grid"
-      gridTemplateColumns={COLUMNS}
+      gridTemplateColumns={phone ? PHONE_COLUMNS : COLUMNS}
       alignItems="center"
       px={1.5}
       py={1.1}
@@ -287,6 +296,42 @@ const GameRow = memo(function GameRow({
         <ResultIcon result={outcome} size={16} />
       </Stack>
 
+      {phone ? (
+        <Stack
+          direction="row"
+          alignItems="center"
+          justifyContent="space-between"
+          gap={1}
+          sx={{ gridColumn: "1 / -1", mt: 0.8, minHeight: 44 }}
+        >
+          <Typography fontSize="0.8rem" sx={{ opacity: 0.8 }} noWrap>
+            {dateText}
+            {game.movesNb ? ` · ${game.movesNb} moves` : ""}
+          </Typography>
+          {accuracies ? (
+            <Typography fontSize="0.85rem" fontWeight={600} noWrap>
+              Accuracy {accuracies.white.toFixed(1)} / {accuracies.black.toFixed(1)}
+            </Typography>
+          ) : (
+            <Button
+              size="small"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpen();
+              }}
+              sx={{
+                whiteSpace: "nowrap",
+                minHeight: 44,
+                px: 2,
+                color: "text.primary",
+                backgroundColor: "rgba(255,255,255,0.1)",
+              }}
+            >
+              Analyze Game
+            </Button>
+          )}
+        </Stack>
+      ) : (<>
       <Stack alignItems="center" justifyContent="center">
         {accuracies ? (
           <Stack alignItems="center" gap={0.7}>
@@ -320,12 +365,9 @@ const GameRow = memo(function GameRow({
       </Typography>
 
       <Typography textAlign="center" fontSize="0.85rem" sx={{ opacity: 0.9 }}>
-        {new Date(game.endTime * 1000).toLocaleDateString("en-US", {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-        })}
+        {dateText}
       </Typography>
+      </>)}
 
     </Box>
   );

@@ -4,6 +4,7 @@ import EngineLines from "../panelBody/analysisTab/engineLines";
 import MovesPanel from "../panelBody/classificationTab/movesPanel";
 import GraphTab from "../panelBody/graphTab";
 import PanelToolBar from "../panelToolbar";
+import { isPhone, phoneBarSx } from "@/lib/phone";
 import RepertoireRow from "@/sections/training/repertoire/analysisRow";
 
 /** Steuerung mit gleich breiten Kacheln, die in die Box passen */
@@ -25,6 +26,7 @@ export const toolbarTilesSx = {
 
 /** Zug-für-Zug-Ansicht */
 export default function ReviewMoves() {
+  const phone = isPhone();
   return (
     <Stack width="100%" flexGrow={1} gap={1.5} minHeight={0}>
       <CoachBubble />
@@ -33,13 +35,13 @@ export default function ReviewMoves() {
 
       <RepertoireRow />
 
-      <Box flexGrow={1} minHeight={0} display="flex" overflow="hidden">
+      <Box flexGrow={1} minHeight={0} height={phone ? 220 : undefined} display="flex" overflow="hidden">
         <MovesPanel size={12} />
       </Box>
 
       <GraphTab sx={{ height: "5.5rem", minHeight: "5.5rem" }} />
 
-      <Box sx={toolbarTilesSx}>
+      <Box sx={phone ? { ...toolbarTilesSx, ...phoneBarSx, py: 1 } : toolbarTilesSx}>
         <PanelToolBar />
       </Box>
     </Stack>

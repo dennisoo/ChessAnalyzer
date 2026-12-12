@@ -33,7 +33,7 @@ export default function TitleBar({ theme }: { theme: AppThemeColors }) {
     };
   }, [router.asPath]);
 
-  if (!bridge) return null;
+  if (!bridge?.titleBarHeight) return null;
 
   const [appName, ...rest] = title.split(" - ");
   const page = rest.join(" - ");

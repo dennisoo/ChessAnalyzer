@@ -61,7 +61,7 @@ Screenshots for the README: Forest theme, **Settings → Asset pack: Off**, the 
 
 Development happens in a private repository; the public repository only receives one squashed commit per release, never the development history.
 
-1. Bump `version` in `package.json`, commit, then `npm run desktop:build`.
+1. Bump `version` in `package.json`, commit, then `npm run desktop:build` and `npm run android:build` ([signing key needed](docs/android.md#signing-key)).
 2. `node scripts/publish-public.mjs <version>` (dry run) writes every file of the release tree with its size to `dist-desktop/public-tree-v<version>.txt`. Check it.
 3. `node scripts/publish-public.mjs <version> --push` creates the release commit `v<version>` on top of the public `main` and pushes it with the tag (remote `public`).
-4. Create a GitHub release for the tag and upload the `.exe`, `.blockmap` and `latest.yml`. Installed apps pick it up on their next start.
+4. Create a GitHub release for the tag and upload the `.exe`, `.blockmap`, `latest.yml` and `.apk`. Installed apps pick it up on their next start.

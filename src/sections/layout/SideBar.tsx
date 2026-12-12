@@ -9,11 +9,12 @@ import { APP_NAME } from "@/constants";
 import MainAccountButton from "@/sections/mainAccount/mainAccountButton";
 import ThemePicker from "./themePicker";
 import { settingsDialogOpenAtom } from "@/sections/engineSettings/states";
+import { isPhone } from "@/lib/phone";
 import EngineSettingsButton from "@/sections/engineSettings/engineSettingsButton";
 
 export const SIDEBAR_WIDTH = 150;
 
-const MENU = [
+export const MENU = [
   { text: "Home", icon: "/icons/sidebar/home.svg", href: "/home" },
   { text: "Analysis", icon: "/icons/sidebar/binoculars.svg", href: "/" },
   { text: "Sandbox", icon: "/icons/sidebar/explorer.svg", href: "/analysis" },
@@ -44,11 +45,35 @@ const itemSx = (active: boolean) => ({
 });
 
 /** Running background analysis: always visible, click leads back to the page it was started on */
-function BulkProgress() {
+export function BulkProgress() {
   const router = useRouter();
   const { running, done, total, gameProgress, status, href } = useAtomValue(bulkStateAtom);
   if (!running) return null;
   const value = total ? ((done + gameProgress / 100) / total) * 100 : undefined;
+  if (isPhone())
+    // Phone: full-width slim bar above the bottom nav, tap goes back to the analysis
+    return (
+      <ButtonBase
+        aria-label="Analysis running, go back to it"
+        onClick={() => router.push(href)}
+        sx={{
+          width: "100%",
+          minHeight: 44,
+          px: 1.5,
+          gap: 1.2,
+          justifyContent: "flex-start",
+          background: "var(--ca-panel)",
+          borderTop: "1px solid var(--ca-border)",
+        }}
+      >
+        <Icon icon="mdi:lightning-bolt" color="#81b64c" height={20} />
+        <Typography fontFamily="var(--ca-heading-font)" fontWeight={800} fontSize="0.85rem" noWrap>
+          {total ? `Analyzing ${Math.min(done + 1, total)}/${total}` : "Analyzing…"}
+        </Typography>
+        <LinearProgress variant={value === undefined ? "indeterminate" : "determinate"} value={value ?? 0} sx={{ flex: 1, height: 6, borderRadius: 3 }} />
+        <Icon icon="mdi:chevron-right" height={20} />
+      </ButtonBase>
+    );
   return (
     <ButtonBase
       aria-label="Analysis running, go back to it"
