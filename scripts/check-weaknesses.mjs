@@ -75,6 +75,55 @@ assert.equal(c("4k3/8/8/8/8/8/4P3/4K3 w - - 0 1", "Kd1", ["e8d7", "d1c2", "d7c6"
 // never throws
 assert.equal(c("garbage", "e4", []), "other");
 
+// regressions: stricter tactics labels
+// Scholar's mate, Fool's mate and smothered mate are mates, not back-rank mates
+assert.equal(detectMotif("r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4", ["h5f7"], 1), "mate");
+assert.equal(detectMotif("rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2", ["d8h4"], 1), "mate");
+assert.equal(detectMotif("6rk/6pp/8/6N1/8/8/8/K7 w - - 0 1", ["g5f7"], 1), "mate");
+// a pawn in front of a knight is no pin (1.e4 e5 2.Bc4)
+assert.notEqual(detectMotif("rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2", ["f1c4"]), "pin");
+// a discovered check is no fork; neither is an attack on two defended equal pieces
+assert.notEqual(detectMotif("4k3/8/2n5/8/4B3/8/8/4R1K1 w - - 0 1", ["e4d5"]), "fork");
+assert.notEqual(detectMotif("4k3/3n1n2/8/8/8/3N4/8/4K3 w - - 0 1", ["d3e5"]), "fork");
+// skewer needs a back piece worth winning (not a pawn)
+assert.notEqual(detectMotif("8/p7/8/k7/8/8/4K3/7R w - - 0 1", ["h1a1"]), "skewer");
+// the rook leaves d5 and uncovers the black rook's defence of d3: not hanging
+assert.notEqual(detectMotif("3r2k1/8/8/3R4/8/3n4/8/6K1 w - - 0 1", ["d5d3"]), "hangingPiece");
+
+// regressions: causes
+// 4-ply even trade on e5 (user comes out a pawn up): not "greedy"
+assert.equal(c("4k3/8/2nb4/4p3/2N2B2/8/4Q3/4K3 w - - 0 1", "Nxe5", ["c6e5", "f4e5", "d6e5", "e2e5"]), "other");
+// a mating capture is the mate, not "the threat was already there"
+assert.equal(c("r5k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1", "Kh1", ["a8a1"], { oppMate: 1 }), "allowedMate");
+// a promotion in the reply line is not a quiet slip
+assert.notEqual(c("7k/8/8/8/8/8/p5K1/8 w - - 0 1", "Kg3", ["a2a1q", "g3f3", "a1b1", "f3e3"]), "quiet");
+
+// regressions: acceptable alternatives in "Fix your mistakes"
+const { sameEval, getAcceptableMoves, isAcceptableAlternative, ALT_MAX_CP } = await import("../src/sections/training/altMove.ts");
+// being mated in 1 is not the same as being mated in 15 (white to move)
+assert.equal(sameEval({ mate: -15, pv: [], multiPv: 1 }, { mate: -1, pv: [], multiPv: 2 }, true), false);
+assert.equal(sameEval({ mate: -15, pv: [], multiPv: 1 }, { mate: -14, pv: [], multiPv: 2 }, true), true);
+// a forced mate for the mover is at least as good as the best cp, black or white
+assert.equal(sameEval({ cp: 500, pv: [], multiPv: 1 }, { mate: 3, pv: [], multiPv: 2 }, true), true);
+assert.equal(sameEval({ cp: -500, pv: [], multiPv: 1 }, { mate: -3, pv: [], multiPv: 2 }, false), true);
+assert.equal(sameEval({ cp: 500, pv: [], multiPv: 1 }, { mate: -3, pv: [], multiPv: 2 }, true), false);
+assert.deepEqual(getAcceptableMoves("e2e4", [{ cp: 20, pv: ["e2e4"], multiPv: 1 }, { cp: 10, pv: ["d2d4"], multiPv: 2 }, { cp: -60, pv: ["a2a3"], multiPv: 3 }], true), ["e2e4", "d2d4"]);
+// won position: +1500 -> +850 is only ~1.7 win% but a whole rook
+{
+  const { Chess } = await import("chess.js");
+  const fen = "4k3/8/8/8/8/8/8/R3K3 w - - 0 1";
+  const afterFen = (u) => { const g = new Chess(fen); g.move({ from: u.slice(0, 2), to: u.slice(2, 4) }); return g.fen(); };
+  const engine = (cpAfter) => ({
+    evaluatePositionWithUpdate: async ({ fen: f }) =>
+      f === fen
+        ? { lines: [{ cp: 1500, pv: ["e1d1"], multiPv: 1 }, { cp: 1490, pv: ["a1a2"], multiPv: 2 }] }
+        : { lines: [{ cp: cpAfter, pv: ["e8d8"], multiPv: 1 }] },
+  });
+  assert.equal(await isAcceptableAlternative(engine(850), fen, "e1d1", "a1a2"), false);
+  assert.equal(await isAcceptableAlternative(engine(1500 - ALT_MAX_CP + 10), fen, "e1d1", "a1a2"), true);
+  void afterFen;
+}
+
 // --- structure
 assert(structuresOf("4k3/8/8/8/8/8/PP1P1P2/4K3 w - - 0 1", "w").includes("isolated"));
 assert(structuresOf("4k3/8/8/8/8/P7/P7/4K3 w - - 0 1", "w").includes("doubled"));

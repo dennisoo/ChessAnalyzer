@@ -73,6 +73,10 @@ export default function MistakesMode() {
     [unsolved, skipped]
   );
   const current = items?.find((m) => m.key === curKey) ?? queue[0];
+  // Keep the shown position when the list refreshes with newer games
+  useEffect(() => {
+    if (!curKey && current) setCurKey(current.key);
+  }, [curKey, current]);
 
   // Alles übersprungen -> wieder von vorn
   useEffect(() => {

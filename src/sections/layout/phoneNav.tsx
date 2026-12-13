@@ -85,7 +85,8 @@ function usePhoneSystem() {
     const timer =
       setBoardArea &&
       setInterval(() => {
-        const r = document.querySelector("[data-boardid]")?.getBoundingClientRect();
+        // a board inside a hidden PhoneScreen measures 0: take the visible one
+        const r = Array.from(document.querySelectorAll("[data-boardid]")).map((b) => b.getBoundingClientRect()).find((b) => b.height > 0);
         const area = r ? [Math.round(r.top), Math.round(r.bottom)] : [0, 0];
         if (String(area) === last) return;
         last = String(area);
@@ -106,8 +107,10 @@ function useKeyboardOpen() {
       setOpen(
         window.innerHeight < window.screen.height * 0.7 && !!document.activeElement?.matches("input, textarea")
       );
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
+    // focusout: the keyboard can be dismissed without a resize event
+    const events = ["resize", "focusin", "focusout"] as const;
+    events.forEach((e) => window.addEventListener(e, update));
+    return () => events.forEach((e) => window.removeEventListener(e, update));
   }, []);
   return open;
 }

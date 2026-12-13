@@ -71,7 +71,12 @@ public class MainActivity extends BridgeActivity {
         File file = UserFolders.get(this).resolve(path);
         if (file == null) return null;
         try {
-            return new WebResourceResponse(UserFolders.mimeOf(file), null, 200, "OK", Map.of("Cache-Control", "no-cache"), new FileInputStream(file));
+            String mime = UserFolders.mimeOf(file);
+            Map<String, String> headers = "image/svg+xml".equals(mime)
+                // SVG can carry scripts: fine as an image, blocked as a document
+                ? Map.of("Cache-Control", "no-cache", "Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox")
+                : Map.of("Cache-Control", "no-cache");
+            return new WebResourceResponse(mime, null, 200, "OK", headers, new FileInputStream(file));
         } catch (IOException e) {
             return null;
         }
@@ -112,9 +117,13 @@ public class MainActivity extends BridgeActivity {
             if (Intent.ACTION_SEND.equals(intent.getAction())) {
                 String text = intent.getStringExtra(Intent.EXTRA_TEXT);
                 Uri stream = intent.getParcelableExtra(Intent.EXTRA_STREAM);
-                if (text == null && stream != null) {
+                // Only files other apps share: never file:// or our own FileProvider (they open with our permissions)
+                boolean foreign = stream != null
+                    && "content".equals(stream.getScheme())
+                    && !(getPackageName() + ".fileprovider").equals(stream.getAuthority());
+                if (text == null && foreign) {
                     try (InputStream in = getContentResolver().openInputStream(stream)) {
-                        text = readText(in, MAX_PGN_BYTES);
+                        if (in != null) text = readText(in, MAX_PGN_BYTES);
                     }
                 }
                 return pageUrl("shared", text, null);

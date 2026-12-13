@@ -31,7 +31,9 @@ export const finalTestAtom = atomWithStorage<Record<string, FinalResult>>("openi
 });
 
 /** A family's final test unlocks once one of its lines is learned; only learned lines are asked. */
-export const learnedLines = <L extends { id: string }>(lines: L[], m: Mastery) => lines.filter((l) => m[l.id]?.learned);
+// Any later stage implies the line was learned (older saves can have a mastered line without "learned")
+export const learnedLines = <L extends { id: string }>(lines: L[], m: Mastery) =>
+  lines.filter((l) => m[l.id]?.learned || m[l.id]?.practiced || m[l.id]?.mastered);
 
 const DAY = 86400000;
 const INTERVALS = [1, 3, 7, 14, 30];
@@ -51,11 +53,16 @@ export function recordStage(all: Mastery, id: string, stage: Stage, errors: numb
   const now = Date.now();
   const c: LineMastery = { ...all[id], testStreak: all[id]?.testStreak ?? 0, lastPlayed: now };
   if (stage === "learn") c.learned = now;
-  if (stage === "practice" && errors <= 1) c.practiced = now;
+  if (stage === "practice" && errors <= 1) {
+    c.practiced = now;
+    c.learned ??= now;
+  }
   if (stage === "test") {
     if (errors === 0) {
       c.testStreak += 1;
       c.mastered = now;
+      c.practiced ??= now;
+      c.learned ??= now;
       c.nextReview = now + INTERVALS[Math.min(c.testStreak - 1, 4)] * DAY;
     } else {
       c.testStreak = 0;

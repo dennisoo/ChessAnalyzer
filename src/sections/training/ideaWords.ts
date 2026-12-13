@@ -26,6 +26,14 @@ function replay(fen: string, moves: string[]) {
 
 const forcing = (m: Move) => m.san.includes("+") || m.san.includes("#") || !!m.captured || !!m.promotion;
 
+/** Drops the last ply of an odd cut when it is a capture the opponent can answer (the net would count a trade as a win) */
+function evenCut(fen: string, pv: string[], n: number) {
+  if (n < 2 || n % 2 === 0) return n;
+  const { g, made } = replay(fen, pv.slice(0, n));
+  const last = made[n - 1];
+  return last?.captured && g.attackers(last.to, g.turn()).length ? n - 1 : n;
+}
+
 /** Material (mover's view) after the first `n` plies of the line, ending on the opponent's reply when possible */
 function balanceAfter(fen: string, pv: string[], n: number, me: "w" | "b") {
   const { g, made } = replay(fen, pv.slice(0, n));
@@ -61,7 +69,7 @@ export function shouldContinue(fen: string, played: string[], pv: string[], onPv
   if (bal(after, me) - b0 >= 3) return false; // a piece or more is already won: the rest is cashing in
   const nextMove = replay(after.fen(), [next]).made[0];
   if (!nextMove || !forcing(nextMove)) return false;
-  const horizon = Math.min(pv.length, userMoves * 2);
+  const horizon = evenCut(fen, pv, Math.min(pv.length, userMoves * 2));
   return bal(after, me) < balanceAfter(fen, pv, horizon, me).bal;
 }
 
@@ -72,19 +80,21 @@ export function plannedUserMoves(fen: string, pv: string[], userMoves: number): 
   return k;
 }
 
-/** Targets a piece on `sq` attacks that are worth a fork (king or piece/rook/queen), as "king" / "rook" names */
-function forkTargets(g: Chess, sq: string): string[] {
+/** Pieces on `sq`'s attack list that are really won or threatened (king, worth more than the attacker, or undefended), as square -> piece letter */
+export function forkTargetTypes(g: Chess, sq: string): Map<string, string> {
   const parts = g.fen().split(" ");
   parts[1] = parts[1] === "w" ? "b" : "w";
   parts[3] = "-";
   try {
     const t = new Chess(parts.join(" "), { skipValidation: true });
     const hits = new Map<string, string>();
-    for (const x of t.moves({ square: sq as Square, verbose: true })) if (x.captured && x.captured !== "p") hits.set(x.to, x.captured);
+    const own = VAL[g.get(sq as Square)?.type ?? "k"];
+    for (const x of t.moves({ square: sq as Square, verbose: true }))
+      if (x.captured && x.captured !== "p" && (x.captured === "k" || VAL[x.captured] > own || !g.isAttacked(x.to, g.turn()))) hits.set(x.to, x.captured);
     const rank = (c: string) => (c === "k" ? 99 : VAL[c]);
-    return [...hits.values()].sort((x, y) => rank(y) - rank(x)).map((c) => NAME[c]);
+    return new Map([...hits].sort((x, y) => rank(y[1]) - rank(x[1])));
   } catch {
-    return [];
+    return new Map();
   }
 }
 
@@ -104,7 +114,7 @@ export function describeIdea(fen: string, pv: string[], userPlies?: number): str
   if (mateIn === 1) return `${key} is checkmate.`;
   if (mateIn) return `${key} starts a forced mate in ${mateIn}.`;
 
-  const n = Math.min(made.length, userPlies ?? 4);
+  const n = evenCut(fen, pv, Math.min(made.length, userPlies ?? 4));
   const net = bal(replay(fen, pv.slice(0, n)).g, me) - bal(new Chess(fen), me);
   const gain = net >= 1 ? ` You end up ${UP(net)} up.` : "";
 
@@ -117,7 +127,7 @@ export function describeIdea(fen: string, pv: string[], userPlies?: number): str
   }
   const later = made.slice(1, n).find((m) => m.color === me && m.promotion);
   if (later) return `${key} leads to a ${NAME[later.promotion!]} for you: ${later.san} promotes the pawn.${gain}`;
-  const targets = forkTargets(after, first.to);
+  const targets = [...forkTargetTypes(after, first.to).values()].map((c) => NAME[c]);
   if (targets.length >= 2) return `${key} forks ${joinNames(targets)}.${gain || " You win one of them."}`;
   if (net >= 1) return `${key} wins material by force.${gain}`;
   return `${key} is the key move: it keeps your clear advantage while everything else lets it slip.`;

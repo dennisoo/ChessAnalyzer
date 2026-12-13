@@ -3574,7 +3574,7 @@ const NEW_LINES: OpeningLine[] = [
       "Qf3+",
       "Ke6",
       "Nc3",
-      "Ncb4",
+      "Nb4",
       "O-O",
       "c6",
       "d4",

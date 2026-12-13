@@ -19,7 +19,7 @@ import {
   upsertReviewed,
 } from "@/lib/reviewedGames";
 import { HistoryGame, TimeClass, getArchiveGames, getArchiveUrls } from "@/lib/chessComHistory";
-import { getEvaluateGameParams, getGameFromPgn } from "@/lib/chess";
+import { getEvaluateGameParams, getGameFromPgn, startsWithBlack } from "@/lib/chess";
 import { isEvalNewer } from "@/lib/engine/helpers/evalVersion";
 import type { UciEngine } from "@/lib/engine/uciEngine";
 
@@ -198,6 +198,7 @@ export default function BulkRunner() {
       engineRef.current = engine;
 
       const startedAt = Date.now();
+      let failStreak = 0;
       for (let i = 0; i < todo.length; i++) {
         if (cancelRef.current) break;
         const g = todo[i];
@@ -208,54 +209,62 @@ export default function BulkRunner() {
           gameProgress: 0,
         });
 
-        const chess = getGameFromPgn(g.pgn);
-        const params = getEvaluateGameParams(chess);
-        if (!params.fens.length) continue;
+        try {
+          const chess = getGameFromPgn(g.pgn);
+          const params = getEvaluateGameParams(chess);
+          if (!params.fens.length) continue;
 
-        const gameEval = await engine.evaluateGame({
-          ...params,
-          depth,
-          criticalDepth,
-          multiPv,
-          workersNb,
-          setEvaluationProgress: (p: number) => patch({ gameProgress: p }),
-          playersRatings: { white: g.white.rating, black: g.black.rating },
-        });
-        if (cancelRef.current) break;
+          const gameEval = await engine.evaluateGame({
+            ...params,
+            depth,
+            criticalDepth,
+            multiPv,
+            workersNb,
+            setEvaluationProgress: (p: number) => patch({ gameProgress: p }),
+            playersRatings: { white: g.white.rating, black: g.black.rating },
+          });
+          if (cancelRef.current) break;
 
-        const gameId = idOf(g);
-        const previous = dbGames.get(gameId);
+          const gameId = idOf(g);
+          const previous = dbGames.get(gameId);
 
-        // Never replace a better analysis (newer version, deeper at equal version)
-        if (previous?.info && isEvalNewer(previous.info, gameEval)) {
-          patch({ done: i + 1 });
+          // Never replace a better analysis (newer version, deeper at equal version)
+          if (previous?.info && isEvalNewer(previous.info, gameEval)) {
+            patch({ done: i + 1 });
+            continue;
+          }
+
+          // Save to the local database; update an existing row instead of adding the game twice
+          let dbId = previous?.dbId;
+          let saved: boolean;
+          try {
+            if (dbId === undefined) throw new Error("no db entry");
+            saved = await setGameEval(dbId, gameEval);
+          } catch {
+            dbId = await addGame(chess);
+            saved = await setGameEval(dbId, gameEval);
+          }
+
+          // DB kept a better analysis: don't let the summary differ (useReconcileReviewed aligns it to the DB)
+          if (saved) {
+            const summary = summarizeGameEval(
+              gameEval,
+              { dbId, endTime: g.endTime, whiteName: g.white.name, blackName: g.black.name },
+              startsWithBlack(chess)
+            );
+            setReviewed((prev) => upsertReviewed(prev, gameId, summary));
+          }
+
+          const perGame = (Date.now() - startedAt) / 1000 / (i + 1);
+          patch({ done: i + 1, eta: perGame * (todo.length - i - 1) });
+        } catch (e) {
+          // One broken game (bad PGN, DB error) must not end the run; it stays "not done". A dead engine still stops it.
+          if (cancelRef.current) break;
+          console.error(e);
+          if (++failStreak >= 3) throw e;
           continue;
         }
-
-        // Save to the local database; update an existing row instead of adding the game twice
-        let dbId = previous?.dbId;
-        let saved: boolean;
-        try {
-          if (dbId === undefined) throw new Error("no db entry");
-          saved = await setGameEval(dbId, gameEval);
-        } catch {
-          dbId = await addGame(chess);
-          saved = await setGameEval(dbId, gameEval);
-        }
-
-        // DB kept a better analysis: don't let the summary differ (useReconcileReviewed aligns it to the DB)
-        if (saved) {
-          const summary = summarizeGameEval(gameEval, {
-            dbId,
-            endTime: g.endTime,
-            whiteName: g.white.name,
-            blackName: g.black.name,
-          });
-          setReviewed((prev) => upsertReviewed(prev, gameId, summary));
-        }
-
-        const perGame = (Date.now() - startedAt) / 1000 / (i + 1);
-        patch({ done: i + 1, eta: perGame * (todo.length - i - 1) });
+        failStreak = 0;
       }
 
       patch({

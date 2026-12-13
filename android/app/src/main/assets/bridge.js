@@ -7,8 +7,8 @@
   const outputs = new Set();
   let engineReady;
   const connectEngine = () =>
-    (engineReady ??= Promise.resolve().then(() => {
-      native().engineReset();
+    (engineReady ??= Promise.resolve().then(async () => {
+      await native().engineReset(); // else the reset can kill an engine started right after
       native().addListener("engineOutput", ({ id, lines }) => {
         for (const line of lines) for (const cb of outputs) cb(id, line);
       });

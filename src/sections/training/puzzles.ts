@@ -188,7 +188,7 @@ export function puzzleStructures(p: Puzzle): Structure[] {
     // Setup move applied on the placement only, no chess.js (fast enough for thousands of candidates).
     // shortcut: castling rook and en-passant victim are not moved; only the king file of opposite castling can be off by it
     const [placement, turn] = p.fen.split(" ");
-    const rows = placement.split("/").map((r) => r.replace(/d/g, (d) => ".".repeat(Number(d))).split(""));
+    const rows = placement.split("/").map((r) => r.replace(/\d/g, (d) => ".".repeat(Number(d))).split(""));
     const sq = (s: string) => [8 - Number(s[1]), s.charCodeAt(0) - 97] as const;
     const m = p.moves[0] ?? "";
     const [fr, ff] = sq(m.slice(0, 2));
@@ -198,7 +198,7 @@ export function puzzleStructures(p: Puzzle): Structure[] {
       rows[fr][ff] = ".";
       rows[tr][tf] = m[4] ? (turn === "w" ? m[4].toUpperCase() : m[4]) : piece;
     }
-    const after = rows.map((r) => r.join("").replace(/.+/g, (e) => String(e.length))).join("/");
+    const after = rows.map((r) => r.join("").replace(/\.+/g, (e) => String(e.length))).join("/");
     s = structuresOf(after, turn === "w" ? "b" : "w");
     structCache.set(p.id, s);
   }

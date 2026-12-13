@@ -124,6 +124,8 @@ export default function PuzzleSprint() {
   const [mode, setMode] = useState<RushMode>("3min");
   const [puzzle, setPuzzle] = useState<Puzzle>();
   const [results, setResults] = useState<Entry[]>([]);
+  // Bumped per served puzzle so the same puzzle twice in a row (small opening pool) still resets the board
+  const [served, setServed] = useState(0);
   const [timeLeft, setTimeLeft] = useState(0);
   const [prevBest, setPrevBest] = useState(0);
   const [error, setError] = useState(false);
@@ -147,13 +149,24 @@ export default function PuzzleSprint() {
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   useEffect(() => {
+    // router.query is empty before the router is ready: `openings` is not known yet
+    if (!router.isReady) return;
     if (openings) {
       const ps = openingPositions(mine, level);
       setPuzzles(ps);
       setError(!ps.length);
-    } else loadPuzzles().then(setPuzzles).catch(() => setError(true));
+      return;
+    }
+    // a late load must not overwrite the opening positions
+    let cancelled = false;
+    loadPuzzles()
+      .then((ps) => !cancelled && setPuzzles(ps))
+      .catch(() => !cancelled && setError(true));
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [openings]);
+  }, [openings, router.isReady]);
 
   const nextPuzzle = useCallback(() => {
     if (!puzzles) return;
@@ -235,6 +248,7 @@ export default function PuzzleSprint() {
         if (live.current.strikes >= MAX_STRIKES) finish();
         else if (live.current.phase === "play") {
           setPuzzle(undefined);
+          setServed((n) => n + 1);
           nextPuzzle();
         }
       },
@@ -332,6 +346,7 @@ export default function PuzzleSprint() {
               resetKey={`review-${review.i}-${review.attempt}`}
               fen={results[review.i].puzzle.fen}
               moves={results[review.i].puzzle.moves}
+              acceptMoves={(results[review.i].puzzle as OpeningPos).accept}
               showSolution={review.solution}
               onResult={() => {}}
               onStatus={setReviewStatus}
@@ -450,9 +465,10 @@ export default function PuzzleSprint() {
           // paused: Gegnerzug + Sound erst nach "Go!"; overlay sitzt exakt auf dem Brett
           <PuzzleBoard
             paused={countdown !== null}
-            resetKey={puzzle.id}
+            resetKey={`${puzzle.id}-${served}`}
             fen={puzzle.fen}
             moves={puzzle.moves}
+            acceptMoves={(puzzle as OpeningPos).accept}
             onResult={onResult}
             onMove={(m) => setCoach(coachForMove(m, m.done))}
             overlay={countdown !== null ? <Countdown n={countdown} /> : undefined}

@@ -141,13 +141,13 @@ const formatLichessGame = (data: LichessGame): LoadedGame => {
     result: getGameResult(data),
     timeControl: `${Math.floor(data.clock?.initial / 60 || 0)}+${data.clock?.increment || 0}`,
     date: new Date(data.createdAt || data.lastMoveAt).toLocaleDateString(),
-    movesNb: data.moves?.split(" ").length || 0,
+    movesNb: data.moves ? data.moves.split(" ").length : 0,
     url: `https://lichess.org/${data.id}`,
   };
 };
 
 const getGameResult = (data: LichessGame): string => {
-  if (data.status === "draw") return "1/2-1/2";
+  if (data.status === "draw" || data.status === "stalemate") return "1/2-1/2";
 
   if (data.winner) return data.winner === "white" ? "1-0" : "0-1";
 

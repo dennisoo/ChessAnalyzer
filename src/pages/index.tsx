@@ -21,6 +21,7 @@ import {
   reviewedGamesAtom,
   upsertReviewed,
 } from "@/lib/reviewedGames";
+import { startsWithBlack } from "@/lib/chess";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/router";
 import ReviewOverview from "@/sections/analysis/review/reviewOverview";
@@ -90,10 +91,11 @@ export default function GameAnalysis() {
     if (!gameId) return;
     const headers = game.getHeaders();
     // Eine bessere gespeicherte Analyse (neuere Version, sonst tiefer) nicht ersetzen
-    const summary = summarizeGameEval(gameEval, {
-      whiteName: headers.White,
-      blackName: headers.Black,
-    });
+    const summary = summarizeGameEval(
+      gameEval,
+      { whiteName: headers.White, blackName: headers.Black },
+      startsWithBlack(game)
+    );
     // Datum der Analyse statt "jetzt", sonst gewinnt beim Öffnen eine ältere gleich tiefe
     if (gameEval.settings?.date) summary.reviewedAt = Date.parse(gameEval.settings.date) || summary.reviewedAt;
     setReviewedGames((prev) => upsertReviewed(prev, gameId, summary));

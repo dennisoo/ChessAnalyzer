@@ -43,3 +43,23 @@ for (const f of files) {
 console.log({ total, mates, altMate, altPromoOnly });
 for (const [k, v] of Object.entries(bad)) console.log(k, v.length, v.slice(0, 8).join(" "));
 if (bad.illegal.length || bad.odd.length || bad.notMate.length) process.exit(1);
+// Structure filters (?structure=): puzzleStructures' FEN-placement shortcut must agree with chess.js
+{
+  const { puzzleStructures } = await import("../src/sections/training/puzzles.ts");
+  const { structuresOf } = await import("../src/sections/home/weaknesses/structure.ts");
+  let n = 0, same = 0, tagged = 0;
+  for (const l of readFileSync(files[0], "utf8").split("\n").slice(1, 801).filter(Boolean)) {
+    const [id, fen, mv] = l.split(",");
+    const moves = mv.split(" ");
+    const g = new Chess(fen);
+    g.move(toMv(moves[0]));
+    const ref = structuresOf(g.fen().split(" ")[0], g.turn());
+    const got = puzzleStructures({ id, fen, moves });
+    n++;
+    if (JSON.stringify(ref) === JSON.stringify(got)) same++;
+    if (got.length) tagged++;
+  }
+  console.log({ structureSample: n, same, tagged });
+  if (!tagged || same < n * 0.97) { console.log("puzzleStructures broken"); process.exit(1); }
+}
+

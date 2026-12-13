@@ -103,12 +103,13 @@ export default function GameInProgress() {
   const handleOfferDraw = () => {
     setLastOfferPly(plies);
     const line = playEval?.line;
-    const equal =
+    // line is White's view; the coach takes the draw unless it is better by more than half a pawn
+    const sign = coachColor === Color.White ? 1 : -1;
+    const accepts =
       plies >= DRAW_MIN_PLIES &&
       playEval?.fen === game.fen() &&
-      line?.mate === undefined &&
-      Math.abs(line?.cp ?? 0) <= 50;
-    if (!equal) {
+      (line?.mate !== undefined ? line.mate * sign < 0 : line?.cp !== undefined && line.cp * sign <= 50);
+    if (!accepts) {
       setCoachLine(coachLine("drawDeclined"));
       return;
     }

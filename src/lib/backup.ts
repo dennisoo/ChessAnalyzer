@@ -5,7 +5,7 @@
 //  - every localStorage key except caches (isSkippedKey) (progress, repertoire, settings, accounts ...)
 //  - the active asset-pack mode (kept by the Electron main process)
 // Left out, rebuilt by the app: "games"/summaries, "training-cache", "weakness-cache", "chesscom-archives".
-import { getGameDb, toSummary } from "@/hooks/useGameDatabase";
+import { getGameDb, resetKeyIndex, toSummary } from "@/hooks/useGameDatabase";
 import { findKnownKey, indexEntries } from "@/lib/gameKeys";
 import { isEvalNewer } from "@/lib/engine/helpers/evalVersion";
 import { getDesktopBridge, type AssetPackMode } from "@/lib/desktop";
@@ -77,6 +77,16 @@ const dataUrlToBlob = (url: string) => {
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   return new Blob([bytes], { type: m[1] });
+};
+
+/** Valid base64 (padding, length) — an undecodable image is skipped instead of failing the import half-way */
+const isDecodable = (url: string) => {
+  try {
+    atob(url.match(IMAGE_DATA_URL)![2]);
+    return true;
+  } catch {
+    return false;
+  }
 };
 
 const countsOf = (games: Game[], ls: Record<string, string>, files: Record<string, string>): BackupCounts => ({
@@ -177,7 +187,10 @@ export const validateBackup = (raw: unknown): BackupData => {
     if (g.eval !== undefined && (!isObj(g.eval) || !Array.isArray(g.eval.positions)))
       throw new Error("Backup contains an invalid analysis.");
     const id = Number.isSafeInteger(g.id) && (g.id as number) > 0 ? (g.id as number) : undefined;
-    games.push({ ...(g as unknown as Game), id: id as number });
+    // An analysis without accuracy would crash every reader later: keep the game, drop only that analysis (it gets analyzed again)
+    const acc = isObj(g.eval) && isObj(g.eval.accuracy) ? g.eval.accuracy : undefined;
+    const evalOk = g.eval === undefined || (typeof acc?.white === "number" && typeof acc?.black === "number");
+    games.push({ ...(g as unknown as Game), ...(evalOk ? {} : { eval: undefined }), id: id as number });
   }
 
   const ls: Record<string, string> = {};
@@ -195,7 +208,7 @@ export const validateBackup = (raw: unknown): BackupData => {
   const files: Record<string, string> = {};
   if (isObj(raw.files))
     for (const [k, v] of Object.entries(raw.files))
-      if (FILE_KEY.test(k) && typeof v === "string" && v.length <= MAX_IMAGE_CHARS && IMAGE_DATA_URL.test(v)) files[k] = v;
+      if (FILE_KEY.test(k) && typeof v === "string" && v.length <= MAX_IMAGE_CHARS && IMAGE_DATA_URL.test(v) && isDecodable(v)) files[k] = v;
 
   const ap = raw.assetPack;
   const assetPack =
@@ -233,6 +246,8 @@ export interface ImportResult {
 export const applyBackup = async (data: BackupData, mode: ImportMode, progress?: Progress): Promise<ImportResult> => {
   const result: ImportResult = { added: 0, updated: 0, kept: 0 };
   const remap = new Map<number, number>();
+  // Decode before anything is written, so a bad image cannot fail the import after the games are committed
+  const blobs = Object.entries(data.files).map(([k, url]) => [k, dataUrlToBlob(url)] as const);
   const db = await getGameDb();
 
   progress?.("Writing games", 0.2);
@@ -279,14 +294,15 @@ export const applyBackup = async (data: BackupData, mode: ImportMode, progress?:
     }
   }
   await tx.done;
+  resetKeyIndex(); // the cached key -> id index no longer matches the store
 
   progress?.("Writing images", 0.7);
   const fdb = await openFiles();
   const ftx = fdb.transaction(FILES_STORE, "readwrite");
   if (mode === "replace") await ftx.store.clear();
-  for (const [k, url] of Object.entries(data.files)) {
+  for (const [k, blob] of blobs) {
     if (mode === "merge" && (await ftx.store.getKey(k)) !== undefined) continue;
-    await ftx.store.put(dataUrlToBlob(url), k);
+    await ftx.store.put(blob, k);
   }
   await ftx.done;
   fdb.close();
@@ -297,7 +313,7 @@ export const applyBackup = async (data: BackupData, mode: ImportMode, progress?:
     if (mode === "replace") localStorage.clear();
     for (const [k, raw] of Object.entries(data.localStorage)) {
       const v = mode === "merge" ? remapGameRefs(k, raw, remap) : raw;
-      localStorage.setItem(k, mode === "merge" ? mergeStorageValue(localStorage.getItem(k), v) : v);
+      localStorage.setItem(k, mode === "merge" ? mergeStorageValue(localStorage.getItem(k), v, k) : v);
     }
   } catch (e) {
     localStorage.clear();

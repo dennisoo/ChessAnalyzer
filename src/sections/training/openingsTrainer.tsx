@@ -151,7 +151,7 @@ export default function OpeningsTrainer() {
       <OpeningLesson
         line={line}
         stage={stage}
-        onStage={(s) => go({ family: familySlug(line.family), line: line.id, stage: s })}
+        onStage={(s) => go({ family: familySlug(line.family), line: line.id, stage: s, ...(repQ && { rep: repQ }) })}
         onBack={() => go(repQ ? { rep: repQ } : fam ? { family: fam.slug, ...(line.counter && { view: "counter" }) } : {})}
         onLine={(id) => go({ ...(fam && { family: fam.slug }), line: id })}
         onAll={() => go({})}

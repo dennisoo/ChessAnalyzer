@@ -38,3 +38,6 @@ for (const l of MATE_LESSONS.filter((l) => l.optimal))
   l.starts.forEach((s, i) => assert.strictEqual(mateDistance(s), l.optimal[i], `${l.id} start ${i + 1}`));
 for (const l of MATE_LESSONS)
   l.starts.forEach((s, i) => console.log(l.id, `pos ${i + 1}`, "goal", l.goal, "DTM", mateDistance(s) ?? "n/a"));
+// regression: >32 White moves used to overflow the successor buffer into the next position
+assert.strictEqual(mateDistance("8/8/2Q5/4k3/8/8/8/K7 w - - 0 1"), 9);
+assert(mateDistance("k7/8/8/4Q3/8/3K4/8/8 w - - 0 1") > 0, "35-move position solvable");

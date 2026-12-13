@@ -179,14 +179,14 @@ export default function BoardContainer() {
     let cancelled = false;
     (async () => {
       for (const fen of todo) {
-        const ev = await analysisEngine.evaluatePositionWithUpdate({
-          fen,
-          depth: TRAINING_DEPTH,
-          multiPv: 3,
-        });
+        // Mate/stalemate has nothing to search: a fixed eval keeps the move ratings of the whole game
+        const end = new Chess(fen);
+        const ev: PositionEval = end.isGameOver()
+          ? { lines: [{ pv: [], depth: 0, multiPv: 1, ...(end.isCheckmate() ? { mate: end.turn() === "w" ? -1 : 1 } : { cp: 0 }) }] }
+          : await analysisEngine.evaluatePositionWithUpdate({ fen, depth: TRAINING_DEPTH, multiPv: 3 });
         if (cancelled) return;
         // stopped searches come back empty or shallow
-        if ((ev.lines[0]?.depth ?? 0) < 10 && !new Chess(fen).isGameOver()) continue;
+        if ((ev.lines[0]?.depth ?? 0) < 10 && !end.isGameOver()) continue;
         setEvals((e) => ({ ...e, [fen]: ev }));
       }
     })().catch(console.error);

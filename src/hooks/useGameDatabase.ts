@@ -88,7 +88,16 @@ const getKeyIndex = (db: GameDb) => {
     }
     return index;
   })();
+  // A failed build must not be cached forever
+  keyIndex.catch(() => {
+    keyIndex = null;
+  });
   return keyIndex;
+};
+
+/** Drop the cached key index (after a backup import wrote games behind its back) */
+export const resetKeyIndex = () => {
+  keyIndex = null;
 };
 
 /** Gespeicherte Partie zu einem PGN (gleiche ID oder Spieler+Datum+Züge), sonst undefined */
@@ -356,6 +365,8 @@ export const useGameDatabase = (shouldFetchGames?: boolean) => {
       const tx = db.transaction(["games", "summaries"], "readwrite");
       const game = await tx.objectStore("games").get(gameId);
       if (!game) throw new Error("Game not found");
+      // Never store an analysis of another game (stale caller state); sync check keeps the transaction alive
+      if (!evalFitsGame(evaluation, game.pgn)) return false;
 
       if (game.eval && !opts?.force && isEvalNewer(game.eval, evaluation)) {
         return false;
@@ -376,29 +387,32 @@ export const useGameDatabase = (shouldFetchGames?: boolean) => {
 
   /**
    * Mehrere Analysen in EINER Transaktion schreiben (z. B. Migration auf die aktuelle
-   * Bewertungsversion). Die Einträge sind die aktualisierte Analyse derselben Partie und
-   * werden daher ohne Versionsvergleich geschrieben. `refresh: false` unterdrückt das
-   * Neuladen der Liste (für Chunks; den letzten Chunk mit Neuladen schreiben).
+   * Bewertungsversion). Die Einträge sind die aktualisierte Analyse derselben Partie; eine
+   * inzwischen gespeicherte, strikt neuere Analyse (z. B. vom BulkRunner) bleibt unangetastet.
+   * Gibt die geschriebenen IDs zurück. `refresh: false` unterdrückt das Neuladen der Liste (für Chunks; den letzten Chunk mit Neuladen schreiben).
    */
   const setGameEvals = useCallback(
     async (updates: [number, GameEval][], opts?: { refresh?: boolean }) => {
       const database = await getDb();
+      const written: number[] = [];
       if (updates.length) {
         const tx = database.transaction(["games", "summaries"], "readwrite");
         await Promise.all([
           ...updates.map(async ([id, evaluation]) => {
             const game = await tx.objectStore("games").get(id);
-            if (!game) return;
+            if (!game || isEvalNewer(game.eval, evaluation)) return;
             const next = { ...game, eval: evaluation };
             await Promise.all([
               tx.objectStore("games").put(next),
               tx.objectStore("summaries").put(toSummary(next)),
             ]);
+            written.push(id);
           }),
           tx.done,
         ]);
       }
       if (opts?.refresh !== false) loadGames();
+      return written;
     },
     [loadGames]
   );

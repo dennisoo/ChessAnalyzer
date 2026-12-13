@@ -55,7 +55,7 @@ export const COUNTER_LINES: OpeningLine[] = [
     keyIdeas: ["Chase the bishop with h4-h5.", "Trade it on d3 and you are ahead in development.", "Castle long and use your kingside pawns."],
     sidelines: [
       sl(19, "Ngf6", "Bd2 e6 O-O-O", "If Black develops ...Ngf6, add your own bishop with Bd2 and castle long. Your king is safe and the h-pawn on h5 cramps Black."),
-      sl(7, "Nd7", "Qe2 Ngf6 Nd6", "Watch out for the Qe2 trap: after ...Ngf6?? the knight on d6 gives mate."),
+      sl(7, "Nd7", "Qe2 Ngf6 Nd6#", "Watch out for the Qe2 trap: after ...Ngf6?? the knight on d6 gives mate."),
       sl(7, "Nf6", "Nxf6+ exf6 c3", "After ...Nf6 trade knights and play c3 and Bd3; Black has a weak pawn structure."),
     ],
     tagline: "Hit the bishop with h4-h5 and lead in development",
@@ -181,8 +181,8 @@ export const COUNTER_LINES: OpeningLine[] = [
     sidelines: [
       sl(4, "Nf3", "c5 e3 Nc6", "If White plays Nf3 first, you still play ...c5 and ...Nc6."),
       sl(8, "Nf3", "e6 Nbd2 Bd6", "If White develops the knight to f3 first, play ...e6 and ...Bd6 as in the main line; the knight on c6 and the c5-pawn keep pressing d4."),
-      sl(6, "Nbd2", "Nc6 c3 e6", "If White supports d4 with c3, finish the setup with ...e6; the c5-pawn and the knight already pressure d4."),
-      sl(6, "Nbd2", "Nc6 Ngf3 e6 c3", "After Nbd2 develop with ...Nc6 and ...e6 to keep the pawn structure solid; c3 comes next and you transpose to the main line."),
+      sl(6, "Nd2", "Nc6 c3 e6", "If White supports d4 with c3, finish the setup with ...e6; the c5-pawn and the knight already pressure d4."),
+      sl(6, "Nd2", "Nc6 Ngf3 e6 c3", "After Nd2 develop with ...Nc6 and ...e6 to keep the pawn structure solid; c3 comes next and you transpose to the main line."),
     ],
     tagline: "Strike at d4 with ...c5 and ...Nc6",
     level: "beginner",

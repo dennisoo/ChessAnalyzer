@@ -34,9 +34,14 @@ export const useCurrentPosition = (engine: UciEngine | null) => {
       lastMove: boardHistory.at(-1),
     };
 
-    const gameHistory = game.history();
+    const gameVerbose = game.history({ verbose: true });
+    const gameHistory = gameVerbose.map((m) => m.san);
+    // A custom start FEN must not inherit the stored eval of the loaded game
+    const sameStart =
+      (boardHistory[0]?.before ?? board.fen()) === (gameVerbose[0]?.before ?? game.fen());
 
     if (
+      sameStart &&
       boardHistory.length <= gameHistory.length &&
       gameHistory.slice(0, boardHistory.length).join() ===
         boardHistory.map((m) => m.san).join()
@@ -113,10 +118,13 @@ export const useCurrentPosition = (engine: UciEngine | null) => {
         setPartialEval,
       });
 
-      setSavedEvals((prev) => ({
-        ...prev,
-        [fen]: { ...rawPositionEval, engine: engine.name },
-      }));
+      // A stopped search comes back empty: never cache it
+      if (rawPositionEval.lines.length) {
+        setSavedEvals((prev) => ({
+          ...prev,
+          [fen]: { ...rawPositionEval, engine: engine.name },
+        }));
+      }
 
       return rawPositionEval;
     };
@@ -157,12 +165,14 @@ export const useCurrentPosition = (engine: UciEngine | null) => {
 
       const getPositionEval = async () => {
         const setPartialEval = (positionEval: PositionEval) => {
+          if (cancelled) return;
           setCurrentPosition({ ...position, eval: positionEval });
         };
         const rawPositionEval = await getFenEngineEval(
           board.fen(),
           setPartialEval
         );
+        if (cancelled) return;
 
         if (boardHistory.length === 0) return;
 
@@ -171,6 +181,7 @@ export const useCurrentPosition = (engine: UciEngine | null) => {
         const uciMoves = params.uciMoves.slice(board.turn() === "w" ? -2 : -3);
 
         const lastRawEval = await getFenEngineEval(fens.slice(-2)[0]);
+        if (cancelled) return;
         const rawPositions: PositionEval[] = fens.map((_, idx) => {
           if (idx === fens.length - 2) return lastRawEval;
           if (idx === fens.length - 1) return rawPositionEval;
@@ -199,7 +210,7 @@ export const useCurrentPosition = (engine: UciEngine | null) => {
         });
       };
 
-      getPositionEval();
+      getPositionEval().catch(() => undefined);
     }
 
     return () => {

@@ -6,6 +6,8 @@ import { Color } from "@/types/enums";
 
 export const getEvaluateGameParams = (game: Chess): EvaluateGameParams => {
   const history = game.history({ verbose: true });
+  // 0-move game (headers only): nothing to evaluate, callers check fens.length
+  if (!history.length) return { fens: [], uciMoves: [] };
 
   const fens = history.map((move) => move.before);
   fens.push(history[history.length - 1].after);
@@ -94,6 +96,13 @@ export const setGameHeaders = (
       "Termination",
       `${game.turn() === "w" ? blackName : whiteName} won by checkmate`
     );
+  }
+
+  // Not a forced end: an imported game that went on (resignation, flag) keeps its recorded result
+  const result = game.getHeaders().Result;
+  if (!game.isCheckmate() && game.isDrawByFiftyMoves() && (!result || result === "*" || result === "?")) {
+    game.setHeader("Result", "1/2-1/2");
+    game.setHeader("Termination", "Draw by fifty-move rule");
   }
 
   if (game.isInsufficientMaterial()) {
@@ -444,3 +453,6 @@ export const isLegalPosition = (fen: string): boolean => {
 /** Does the game's first move belong to Black (game set up from a FEN with Black to move)? */
 export const startsWithBlack = (game: Chess): boolean =>
   game.history({ verbose: true })[0]?.color === "b";
+
+/** Same for a PGN text: its [FEN] header has Black to move (no game object needed) */
+export const pgnStartsWithBlack = (pgn: string): boolean => /\[FEN "\S+ b /.test(pgn);

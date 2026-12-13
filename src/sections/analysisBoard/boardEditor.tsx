@@ -30,7 +30,8 @@ type Tool = string | "delete"; // "wK" ... oder Radierer
 const placementFromFen = (fen: string): Placement => {
   const placement: Placement = {};
   fen
-    .split(" ")[0]
+    .trim()
+    .split(/\s+/)[0]
     .split("/")
     .forEach((row, r) => {
       let f = 0;
@@ -76,25 +77,28 @@ export default function BoardEditor({ initialFen, onApply, onBack }: Props) {
   const pieceSet = useAtomValue(pieceSetAtom);
   const boardColors = BOARD_COLORS[useAtomValue(boardColorAtom)] ?? BOARD_COLORS.green;
   const [placement, setPlacement] = useState<Placement>(() => placementFromFen(initialFen));
-  const [turn, setTurn] = useState<"w" | "b">((initialFen.split(" ")[1] as "w" | "b") ?? "w");
-  const [castling, setCastling] = useState(() => initialFen.split(" ")[2] ?? "KQkq");
+  const [turn, setTurn] = useState<"w" | "b">((initialFen.trim().split(/\s+/)[1] as "w" | "b") ?? "w");
+  const [castling, setCastling] = useState(() => initialFen.trim().split(/\s+/)[2] ?? "KQkq");
   const [tool, setTool] = useState<Tool>("wP");
   const [flipped, setFlipped] = useState(false);
   const [fenInput, setFenInput] = useState("");
   const [more, setMore] = useState(false);
   useScreenSize(); // phone: new board size after a resize
 
-  const fen = useMemo(() => {
-    // Rochaderechte nur behalten, wenn König und Turm noch stehen
+  // Rochaderechte nur, wenn König und Turm noch stehen (Checkboxen zeigen genau das)
+  const canCastle = useMemo(() => {
     const ok = (sq: string, p: string) => placement[sq] === p;
-    const rights = [
-      castling.includes("K") && ok("e1", "wK") && ok("h1", "wR") ? "K" : "",
-      castling.includes("Q") && ok("e1", "wK") && ok("a1", "wR") ? "Q" : "",
-      castling.includes("k") && ok("e8", "bK") && ok("h8", "bR") ? "k" : "",
-      castling.includes("q") && ok("e8", "bK") && ok("a8", "bR") ? "q" : "",
-    ].join("");
+    return {
+      K: ok("e1", "wK") && ok("h1", "wR"),
+      Q: ok("e1", "wK") && ok("a1", "wR"),
+      k: ok("e8", "bK") && ok("h8", "bR"),
+      q: ok("e8", "bK") && ok("a8", "bR"),
+    };
+  }, [placement]);
+  const fen = useMemo(() => {
+    const rights = (["K", "Q", "k", "q"] as const).filter((f) => castling.includes(f) && canCastle[f]).join("");
     return `${fenFromPlacement(placement)} ${turn} ${rights || "-"} - 0 1`;
-  }, [placement, turn, castling]);
+  }, [placement, turn, castling, canCastle]);
 
   const validation = useMemo(() => {
     const v = validateFen(fen);
@@ -104,8 +108,9 @@ export default function BoardEditor({ initialFen, onApply, onBack }: Props) {
 
   const loadFen = (newFen: string) => {
     setPlacement(placementFromFen(newFen));
-    setTurn((newFen.split(" ")[1] as "w" | "b") ?? "w");
-    setCastling(newFen.split(" ")[2] ?? "-");
+    const parts = newFen.trim().split(/\s+/);
+    setTurn((parts[1] as "w" | "b") ?? "w");
+    setCastling(parts[2] ?? "-");
   };
 
   const clickSquare = (square: string, remove = false) => {
@@ -236,7 +241,7 @@ export default function BoardEditor({ initialFen, onApply, onBack }: Props) {
         ].map(([flag, label]) => (
           <FormControlLabel
             key={flag}
-            control={<Checkbox size="small" checked={castling.includes(flag)} onChange={() => toggleCastle(flag)} />}
+            control={<Checkbox size="small" checked={castling.includes(flag) && canCastle[flag as keyof typeof canCastle]} disabled={!canCastle[flag as keyof typeof canCastle]} onChange={() => toggleCastle(flag)} />}
             label={<Typography fontSize="0.85rem">{label}</Typography>}
           />
         ))}

@@ -14,7 +14,14 @@ interface CacheSchema extends DBSchema {
 }
 
 let cacheDb: ReturnType<typeof openDB<CacheSchema>> | undefined;
-const getCacheDb = () => (cacheDb ??= openDB<CacheSchema>("weakness-cache", 1, { upgrade: (db) => void db.createObjectStore("features") }));
+const getCacheDb = () => (cacheDb ??= openDB<CacheSchema>("weakness-cache", 1, {
+    upgrade: (db) => void db.createObjectStore("features"),
+    // a backup restore deletes this DB: close and reopen on next use instead of blocking it
+    blocking: (_c, _b, e) => {
+      (e.target as IDBDatabase).close();
+      cacheDb = undefined;
+    },
+  }));
 
 const yieldUi = () => new Promise<void>((r) => setTimeout(r, 0));
 
@@ -63,7 +70,7 @@ export const loadGameFeatures = async (
   const workers = todo.length > 3 ? startWorkers(Math.min(4, Math.max(1, (navigator.hardwareConcurrency ?? 4) - 2))) : [];
   let done = 0;
   let last = performance.now();
-  const extract = async (w: Worker | undefined, game: Game, color: "white" | "black") => {
+  const extract = async (w: Worker | undefined, game: Game, color: "white" | "black", onDead: () => void) => {
     if (!w) {
       const f = extractGameFeatures(game, color);
       if (performance.now() - last > 12) {
@@ -74,16 +81,34 @@ export const loadGameFeatures = async (
     }
     return new Promise<GameFeatures | undefined>((resolve) => {
       w.onmessage = (e) => resolve(e.data.f);
-      w.onerror = () => resolve(extractGameFeatures(game, color));
+      // a crashed worker is dead: this game is done inline and the lane gets a fresh worker
+      let failed = false;
+      const fail = () => {
+        if (failed) return;
+        failed = true;
+        onDead();
+        resolve(extractGameFeatures(game, color));
+      };
+      w.onerror = fail;
+      w.onmessageerror = fail;
       w.postMessage({ id: game.id, game, color });
     });
   };
   let next = 0;
-  const lane = async (w?: Worker) => {
+  const lane = async (first?: Worker) => {
+    let w = first;
     while (next < todo.length) {
       const { id, color, sig } = todo[next++];
       const game = await db.get("games", id);
-      const f = game && (await extract(w, game, color));
+      const f =
+        game &&
+        (await extract(w, game, color, () => {
+          if (!w) return;
+          w.terminate();
+          pool.delete(w);
+          w = startWorkers(1)[0]; // none left -> inline
+          if (w) pool.add(w);
+        }));
       if (f) {
         result.push(f);
         await cdb.put("features", { sig, f }, id).catch(() => {});
@@ -91,10 +116,11 @@ export const loadGameFeatures = async (
       onProgress?.(++done, todo.length);
     }
   };
+  const pool = new Set(workers);
   try {
     await Promise.all(workers.length ? workers.map(lane) : [lane()]);
   } finally {
-    workers.forEach((w) => w.terminate());
+    pool.forEach((w) => w.terminate());
   }
 
   return result.sort((a, b) => b.time - a.time || b.dbId - a.dbId);

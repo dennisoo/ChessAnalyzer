@@ -41,6 +41,7 @@ import java.nio.file.Files;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Pattern;
 import org.json.JSONException;
 
@@ -56,8 +57,14 @@ public class ChessNativePlugin extends Plugin {
     private final Map<Integer, EngineProcess> engines = new ConcurrentHashMap<>();
     private final Handler handler = new Handler(Looper.getMainLooper());
     private volatile Integer barColor;
-    private final Runnable suspendEngines = () -> engines.values().forEach(EngineProcess::suspend);
-    private int nextEngineId = 1;
+    /** Capacitor runs plugin methods on a thread pool: engine start, stop and suspend must not interleave. */
+    private final Object engineLock = new Object();
+    private final Runnable suspendEngines = () -> {
+        synchronized (engineLock) {
+            engines.values().forEach(EngineProcess::suspend);
+        }
+    };
+    private final AtomicInteger nextEngineId = new AtomicInteger(1);
 
     // ---------- Engine ----------
 
@@ -75,20 +82,22 @@ public class ChessNativePlugin extends Plugin {
 
     @PluginMethod
     public void engineStart(PluginCall call) {
-        int id = nextEngineId++;
+        int id = nextEngineId.getAndIncrement();
         EngineProcess engine = new EngineProcess(id, enginePath(), (engineId, lines) -> {
             JSObject data = new JSObject();
             data.put("id", engineId);
             data.put("lines", new JSArray(lines));
             notifyListeners("engineOutput", data);
         });
-        try {
-            engine.start();
-        } catch (IOException e) {
-            call.reject("Stockfish could not start: " + e.getMessage());
-            return;
+        synchronized (engineLock) {
+            try {
+                engine.start();
+            } catch (IOException e) {
+                call.reject("Stockfish could not start: " + e.getMessage());
+                return;
+            }
+            engines.put(id, engine);
         }
-        engines.put(id, engine);
         JSObject result = new JSObject();
         result.put("id", id);
         call.resolve(result);
@@ -103,29 +112,36 @@ public class ChessNativePlugin extends Plugin {
 
     @PluginMethod(returnType = PluginMethod.RETURN_NONE)
     public void engineStop(PluginCall call) {
-        EngineProcess engine = engines.remove(call.getInt("id", 0));
-        if (engine != null) engine.suspend();
+        synchronized (engineLock) {
+            EngineProcess engine = engines.remove(call.getInt("id", 0));
+            if (engine != null) engine.suspend();
+        }
     }
 
     /** A freshly loaded page owns no engines yet: end those of the page before it. */
-    @PluginMethod(returnType = PluginMethod.RETURN_NONE)
+    @PluginMethod
     public void engineReset(PluginCall call) {
         stopAll();
+        call.resolve(); // the page waits for this before it starts engines
     }
 
     private void stopAll() {
-        for (EngineProcess engine : engines.values()) engine.suspend();
-        engines.clear();
+        synchronized (engineLock) {
+            for (EngineProcess engine : engines.values()) engine.suspend();
+            engines.clear();
+        }
     }
 
     @Override
     protected void handleOnStart() {
         handler.removeCallbacks(suspendEngines);
-        for (EngineProcess engine : engines.values()) {
-            try {
-                engine.start();
-            } catch (IOException e) {
-                com.getcapacitor.Logger.error("Engine restart failed", e);
+        synchronized (engineLock) {
+            for (EngineProcess engine : engines.values()) {
+                try {
+                    engine.start();
+                } catch (IOException e) {
+                    com.getcapacitor.Logger.error("Engine restart failed", e);
+                }
             }
         }
     }

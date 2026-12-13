@@ -17,6 +17,8 @@ export default function PuzzleStep({ step, nav }: { step: Extract<CourseStep, { 
 function Run({ step, nav, p }: { step: Extract<CourseStep, { kind: "puzzle" }>; nav: Nav; p: { fen: string; moves: string[] } }) {
   const [attempt, setAttempt] = useState(0);
   const [hintLevel, setHintLevel] = useState(0);
+  // hintLevel resets after each correct move (hints are per move); this keeps the half-point rule
+  const [hinted, setHinted] = useState(false);
   const [shown, setShown] = useState(false);
   const [result, setResult] = useState<boolean>();
   // A wrong move in this attempt: it scores 0 at once, the board shows the refutation and the user tries again
@@ -33,6 +35,7 @@ function Run({ step, nav, p }: { step: Extract<CourseStep, { kind: "puzzle" }>; 
     setMissed((missedRef.current = false));
     setShown(false);
     setHintLevel(0);
+    setHinted(false);
   };
   // Plain-words idea of the solution, from the position after the setup move
   const idea = useMemo(() => {
@@ -43,7 +46,7 @@ function Run({ step, nav, p }: { step: Extract<CourseStep, { kind: "puzzle" }>; 
     return describeIdea(g.fen(), p.moves.slice(1));
   }, [p, step.id]);
   const coach = result
-    ? `# Solved\n\n${attempt || missed ? "Well done (practice run, no points)." : hintLevel ? "Solved with a hint, half a point." : "Solved at the first try."}\n\n${idea}`
+    ? `# Solved\n\n${attempt || missed ? "Well done (practice run, no points)." : hinted ? "Solved with a hint, half a point." : "Solved at the first try."}\n\n${idea}`
     : finished
       ? `# Not this time\n\nThe solution is on the board. ${idea} Try again if you like, it will not change your score.`
       : missed && lastOk
@@ -67,6 +70,7 @@ function Run({ step, nav, p }: { step: Extract<CourseStep, { kind: "puzzle" }>; 
           onRefute={(t) => t && setRefuteText(t)}
           onMove={(m) => {
             setLastOk(m.ok);
+            if (m.ok) setHintLevel(0);
             if (!m.ok) setRefuteText(undefined);
           }}
           onResult={(ok) => {
@@ -77,7 +81,7 @@ function Run({ step, nav, p }: { step: Extract<CourseStep, { kind: "puzzle" }>; 
               return;
             }
             setResult(true);
-            if (!attempt && !missedRef.current) nav.onScore(hintLevel ? 0.5 : 1);
+            if (!attempt && !missedRef.current) nav.onScore(hinted ? 0.5 : 1);
           }}
         />
       }
@@ -86,7 +90,10 @@ function Run({ step, nav, p }: { step: Extract<CourseStep, { kind: "puzzle" }>; 
       hint={hintLevel && !finished ? step.hint : undefined}
       actions={
         <>
-          <BarBtn label="Hint" icon="mdi:lightbulb-on-outline" onClick={() => setHintLevel((l) => Math.min(2, l + 1))} disabled={finished || hintLevel >= 2} />
+          <BarBtn label="Hint" icon="mdi:lightbulb-on-outline" onClick={() => {
+              setHintLevel((l) => Math.min(2, l + 1));
+              setHinted(true);
+            }} disabled={finished || hintLevel >= 2} />
           <BarBtn
             label="Show solution"
             icon="mdi:eye-outline"

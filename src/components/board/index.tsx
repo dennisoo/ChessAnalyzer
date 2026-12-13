@@ -423,7 +423,10 @@ export default function Board({
 
   const onPromotionPieceSelect = useCallback(
     (piece?: PromotionPieceOption, from?: Square, to?: Square) => {
-      if (!piece) return false;
+      if (!piece) {
+        resetMoveClick(); // dialog dismissed: it must close, else the board ignores every click
+        return false;
+      }
       const promotionPiece = piece[1]?.toLowerCase() ?? "q";
 
       if (moveClickFrom && moveClickTo) {

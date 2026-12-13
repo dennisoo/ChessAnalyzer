@@ -83,13 +83,15 @@ export const isKnownHistoryGame = (has: (key: string) => boolean, g: { url: stri
 /** Zusammenfassung einer fertigen Analyse */
 export const summarizeGameEval = (
   gameEval: GameEval,
-  extra: Partial<ReviewedGame> = {}
+  extra: Partial<ReviewedGame> = {},
+  /** Game set up with Black to move: odd plies are Black's */
+  blackFirst = false
 ): ReviewedGame => {
   const countsWhite: ClassificationCounts = {};
   const countsBlack: ClassificationCounts = {};
   gameEval.positions.forEach((p, idx) => {
     if (idx === 0 || !p.moveClassification) return;
-    const target = idx % 2 === 1 ? countsWhite : countsBlack;
+    const target = (idx % 2 === 1) !== blackFirst ? countsWhite : countsBlack;
     target[p.moveClassification] = (target[p.moveClassification] ?? 0) + 1;
   });
 

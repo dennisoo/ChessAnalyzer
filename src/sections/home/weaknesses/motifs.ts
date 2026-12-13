@@ -37,7 +37,9 @@ export const detectMotif = (fen: string, pvUci: string[], mate?: number): Motif 
       }
       if (last && g.isCheckmate()) {
         const king = g.board().flat().find((p) => p?.type === "k" && p.color === g.turn());
-        if (isBackRank(last.to, enemy) || (king && isBackRank(king.square, enemy))) return "backRankMate";
+        // king on its own back rank, mated along that rank by a rook/queen (not Scholar's, Fool's or smothered mate)
+        const heavy = (last.promotion ?? last.piece) === "r" || (last.promotion ?? last.piece) === "q";
+        if (heavy && king && isBackRank(king.square, enemy) && isBackRank(last.to, enemy)) return "backRankMate";
       }
       return "mate";
     }
@@ -47,15 +49,19 @@ export const detectMotif = (fen: string, pvUci: string[], mate?: number): Motif 
 
     if (move.captured && move.captured !== "p" && !move.flags.includes("e")) {
       // defenders of the victim, evaluated on the board before the capture
-      const before = new Chess(fen);
-      if (!before.attackers(move.to, enemy).length) return "hangingPiece";
+      // recapturers after the capture (an x-ray defender may only see the square once the capturer has left); a king cannot take a protected piece
+      const rec = chess.attackers(move.to, enemy);
+      const kingOnly = rec.every((s) => chess.get(s)?.type === "k");
+      if (!rec.length || (kingOnly && chess.attackers(move.to, me).length)) return "hangingPiece";
     }
 
     const own = VALUE[move.promotion ?? move.piece];
     const targets = enemyPieces(chess, enemy).filter(
-      (p) => p.type !== "k" && p.type !== "p" && chess.attackers(p.square, me).includes(move.to) && (VALUE[p.type] >= own || !defended(p.square))
+      (p) => p.type !== "k" && p.type !== "p" && chess.attackers(p.square, me).includes(move.to) && (VALUE[p.type] > own || !defended(p.square))
     );
-    const givesCheck = chess.inCheck();
+    // only a check from the moved piece (not a discovered one) makes the king a fork target
+    const king = enemyPieces(chess, enemy).find((p) => p.type === "k");
+    const givesCheck = !!king && chess.attackers(king.square, me).includes(move.to);
     if (targets.length >= 2 || (givesCheck && targets.length >= 1)) return "fork";
 
     const type = move.promotion ?? move.piece;
@@ -65,16 +71,18 @@ export const detectMotif = (fen: string, pvUci: string[], mate?: number): Motif 
       const dirs = type === "b" ? DIAG : type === "r" ? ORTHO : [...DIAG, ...ORTHO];
       for (const [df, dr] of dirs) {
         let a: { type: PieceSymbol } | undefined;
+        let aSq: Square | undefined;
         for (let k = 1; ; k++) {
           const s = sq(f0 + df * k, r0 + dr * k);
           if (!s) break;
           const p = chess.get(s);
           if (!p) continue;
           if (p.color === me) break;
-          if (!a) a = p;
+          if (!a) (a = p), (aSq = s);
           else {
-            if (VALUE[p.type] > VALUE[a.type]) return "pin";
-            if (VALUE[p.type] < VALUE[a.type] && VALUE[a.type] > own) return "skewer";
+            // a pawn in front only counts when the king is behind it; a skewer's back piece must be worth winning (the front piece stepping aside does not count as its defender)
+            if (VALUE[p.type] > VALUE[a.type] && (a.type !== "p" || p.type === "k")) return "pin";
+            if (VALUE[p.type] < VALUE[a.type] && VALUE[a.type] > own && p.type !== "p" && (VALUE[p.type] > own || !chess.attackers(s, enemy).some((x) => x !== aSq))) return "skewer";
             break;
           }
         }

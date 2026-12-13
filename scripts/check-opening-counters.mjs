@@ -37,5 +37,11 @@ for (const l of COUNTER_LINES) {
     if (l.id === "counter-caro-kann" && s.move === "Nd7") assert(g.isCheckmate(), "Qe2 trap should mate");
   }
 }
+// canonical SAN (Nd2 not Nbd2, mate with #): holes.ts compares the strings exactly
+for (const l of COUNTER_LINES)
+  for (const seq of [l.moves, ...l.sidelines.map((s) => [...l.moves.slice(0, s.atPly), s.move, ...s.reply])]) {
+    const g = new Chess();
+    for (const t of seq) assert.equal(g.move(t).san, t, `${l.id}: non-canonical ${t}`);
+  }
 for (const l of OPENING_LINES) assert(!l.counter, `${l.id}: play-line flagged counter`);
 console.log(`ok: ${OPENING_LINES.length} play lines, ${COUNTER_LINES.length} counter lines in ${new Set(COUNTER_LINES.map((l) => l.family)).size} families`);

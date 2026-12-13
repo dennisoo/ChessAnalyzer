@@ -190,8 +190,11 @@ export const dedupeGames = (
     const cc = withId.map((i) => keysOf[i].find((k) => k.startsWith("cc:"))).filter((k): k is string => !!k);
     const num = new Set(cc.filter((k) => !k.includes("-")));
     const uuid = new Set(cc.filter((k) => k.includes("-")));
-    if (num.size === 1 && uuid.size === 1)
-      for (const i of withId) if (keysOf[i].some((k) => k.startsWith("cc:"))) union(i, withId[0]);
+    if (num.size === 1 && uuid.size === 1) {
+      // anchor on a Chess.com row: withId[0] may be a Lichess game that would swallow both
+      const ccRows = withId.filter((i) => keysOf[i].some((k) => k.startsWith("cc:")));
+      for (const i of ccRows) union(i, ccRows[0]);
+    }
   }
 
   const groups = new Map<number, number[]>();

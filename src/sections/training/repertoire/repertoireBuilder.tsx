@@ -121,7 +121,8 @@ export default function RepertoireBuilder({
         id={repFinalId(slot)}
         title={choice.title}
         lines={learnedLines(lines, mastery)}
-        traps={fams.flatMap((f) => familyTrapList(f, FAMILIES.find((x) => x.family === f)?.data?.traps))}
+        // only traps the repertoire's own side wins (the test plays the winning side)
+        traps={fams.flatMap((f) => familyTrapList(f, FAMILIES.find((x) => x.family === f)?.data?.traps)).filter((t) => t.falls === (color === "white" ? "black" : "white"))}
         count={12}
         onBack={() => setTesting(false)}
       />

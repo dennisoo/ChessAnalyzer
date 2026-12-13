@@ -53,12 +53,13 @@ class EngineProcess {
         new Thread(() -> read(p), "stockfish-" + id).start();
         if (uciPending) write("uci");
         for (String option : options.values()) write(option);
-        for (int i = 0; i < readyPending; i++) write("isready");
         if (go != null) {
             if (position != null) write(position);
             write(go);
             if (stopSent) write("stop");
         }
+        // after go/stop: readyok then really means the replayed search is over (its bestmove comes first)
+        for (int i = 0; i < readyPending; i++) write("isready");
     }
 
     synchronized void send(String command) {

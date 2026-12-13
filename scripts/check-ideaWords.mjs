@@ -37,4 +37,15 @@ assert.equal(plannedUserMoves(S, pv, 3), 3);
 // off the stored line and ahead: ends
 assert.equal(shouldContinue(Q, ["f3h4"], ["f3h4"], false, 3), false);
 
+// Fork only counts targets that are really won: defended pieces the attacker outvalues do not
+assert.doesNotMatch(describeIdea("4k3/8/1p1p4/2n1n3/8/8/3Q4/4K3 w - - 0 1", ["d2d4"]), /forks/);
+assert.match(describeIdea("3rk3/8/8/2b1n3/8/8/3Q4/4K3 w - - 0 1", ["d2d4"]), /forks bishop and knight\./);
+// An odd cut of the line (ends on an unanswered capture) is not counted as a gain
+assert.doesNotMatch(describeIdea("2r1k3/2q5/8/8/8/2N5/8/4K3 w - - 0 1", ["c3b5", "e8d8", "b5c7"]), /up/);
+
+// Pattern line: the promoted piece is named, pawns are no targets
+const { patternLine } = await import("../src/sections/training/explainIdea.ts");
+assert.match(patternLine("4r1k1/P7/8/8/8/8/8/6K1 w - - 0 1", ["a7a8q"], "fork"), /The queen on a8/);
+assert.doesNotMatch(patternLine("4k3/8/8/2p1n3/8/3Q4/8/4K3 w - - 0 1", ["d3d4"], "fork"), /pawn/);
+
 console.log("ideaWords checks ok");

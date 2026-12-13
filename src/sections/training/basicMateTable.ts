@@ -53,7 +53,7 @@ function solve(kind: Kind): Table {
     for (let bk = 0; bk < 64; bk++)
       for (let p = 0; p < 64; p++) if (wk !== bk && p !== wk && p !== bk && !adj(wk, bk)) valid.push(idx(wk, bk, p));
   // Successor lists computed once (flat, fixed stride), so the ~30 passes below are plain array scans
-  const WS = 32, BS = 8;
+  const WS = 35, BS = 8; // queen 27 + king 8 = 35 White moves at most
   const wSucc = new Int32Array(N * WS);
   const wCnt = new Uint8Array(N); // 255 = illegal (black in check with white to move)
   const bSucc = new Int32Array(N * BS); // -1 = black captures the piece (draw)
@@ -67,6 +67,7 @@ function solve(kind: Kind): Table {
     if (check && !bm.length) b[i] = 1; // mated: plies = value - 1
     if (check) { wCnt[i] = 255; continue; }
     const wm = whiteMoves(kind, wk, bk, p);
+    if (wm.length > WS) throw new Error("basicMateTable: White move buffer overflow");
     wCnt[i] = wm.length;
     wm.forEach(([nwk, np], j) => (wSucc[i * WS + j] = idx(nwk, bk, np)));
   }

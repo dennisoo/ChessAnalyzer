@@ -157,8 +157,25 @@ app.on("open-url", (event, url) => {
 });
 
 // ---------- Statische Dateien ausliefern ----------
+/** decodeURIComponent, aber null statt URIError bei kaputter %-Kodierung */
+const safeDecode = (s) => {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return null;
+  }
+};
+
+/** true, wenn file echt unterhalb von dir liegt (path.relative: kein Präfix-Trick, Windows-Schreibweise egal) */
+const isInside = (dir, file) => {
+  const rel = path.relative(dir, file);
+  return rel !== "" && rel !== ".." && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel);
+};
+
 const resolveFile = (pathname) => {
-  let rel = decodeURIComponent(pathname).replace(/^\/+/, "");
+  const decoded = safeDecode(pathname);
+  if (decoded === null) return null;
+  let rel = decoded.replace(/^\/+/, "");
   if (rel === "") rel = "index.html";
 
   const candidates = [rel];
@@ -166,7 +183,7 @@ const resolveFile = (pathname) => {
 
   for (const candidate of candidates) {
     const full = path.normalize(path.join(OUT_DIR, candidate));
-    if (!full.startsWith(OUT_DIR)) return null; // kein Ausbrechen aus ./out
+    if (!isInside(OUT_DIR, full)) return null; // kein Ausbrechen aus ./out
     if (fs.existsSync(full) && fs.statSync(full).isFile()) return full;
   }
   return null;
@@ -189,8 +206,12 @@ const packRoots = () => userRoots("asset-packs");
 const packSettingsFile = () => path.join(app.getPath("userData"), "asset-pack.json");
 let pack = { id: null, name: null, mode: "off", files: new Map() };
 
+// Nur Medien aus einem Pack ausliefern, nie Seiten/Skripte (der app://-Ursprung hat die Desktop-Bridge)
+const PACK_EXT = new Set([".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg", ".mp3", ".wav", ".ogg", ".woff2", ".woff", ".ttf", ".otf"]);
+
 const readPack = (dir, mode) => {
   const root = path.resolve(dir);
+  const realRoot = fs.realpathSync(root); // der Pack-Ordner selbst darf ein Junction/Symlink sein
   const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "utf8"));
   if (!manifest || typeof manifest.files !== "object") throw new Error('manifest.json has no "files" map');
   const partial = Array.isArray(manifest.partial) ? manifest.partial.filter((p) => typeof p === "string") : [];
@@ -198,9 +219,13 @@ const readPack = (dir, mode) => {
   for (const [key, rel] of Object.entries(manifest.files)) {
     if (typeof rel !== "string" || !key.startsWith("/")) continue;
     if (mode === "partial" && !partial.some((p) => key.startsWith(p))) continue;
-    const full = path.resolve(root, rel);
-    if (!full.startsWith(root + path.sep)) continue; // kein Ausbrechen aus dem Pack-Ordner
-    if (fs.existsSync(full) && fs.statSync(full).isFile()) files.set(key, full);
+    if (!PACK_EXT.has(path.extname(rel).toLowerCase())) continue;
+    try {
+      const full = fs.realpathSync(path.resolve(root, rel)); // folgt Symlinks/Junctions vor der Prüfung
+      if (isInside(realRoot, full) && fs.statSync(full).isFile()) files.set(key, full);
+    } catch {
+      /* Datei fehlt */
+    }
   }
   return { name: String(manifest.name || path.basename(root)), files, hasPartial: partial.length > 0 };
 };
@@ -257,11 +282,16 @@ const loadActivePack = () => {
   }
 };
 
+const SVG_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox";
+
 const packResponse = async (file) => {
   const res = await net.fetch(pathToFileURL(file).toString());
   const type = MIME[path.extname(file).toLowerCase()] ?? "application/octet-stream";
   // CORS-Header: im Dev-Modus kommt die Anfrage per Umleitung von http://localhost (Fonts, fetch)
-  return new Response(res.body, { headers: { "content-type": type, "access-control-allow-origin": "*" } });
+  const headers = { "content-type": type, "access-control-allow-origin": "*" };
+  // SVG kann Skripte enthalten: als Bild ok, als eigenes Dokument gesperrt
+  if (path.extname(file).toLowerCase() === ".svg") headers["content-security-policy"] = SVG_CSP;
+  return new Response(res.body, { headers });
 };
 
 // Dev-Modus: Seite kommt vom Next-Server -> überschriebene Pfade auf app:// umleiten
@@ -269,7 +299,8 @@ const registerPackRedirect = () => {
   if (!DEV_URL) return;
   session.defaultSession.webRequest.onBeforeRequest({ urls: [`${DEV_URL}/*`] }, (details, callback) => {
     const { pathname } = new URL(details.url);
-    if (!resolveOverride(decodeURIComponent(pathname))) return callback({});
+    const decoded = safeDecode(pathname);
+    if (decoded === null || !resolveOverride(decoded)) return callback({});
     callback({ redirectURL: `${APP_SCHEME}://${APP_HOST}${PACK_PREFIX}${pathname}` });
   });
 };
@@ -366,11 +397,12 @@ const registerAppProtocol = () => {
   protocol.handle(APP_SCHEME, async (request) => {
     const { pathname: rawPath } = new URL(request.url);
     const packKey = rawPath.startsWith(PACK_PREFIX) ? rawPath.slice(PACK_PREFIX.length) : rawPath;
-    const packFile = resolveOverride(decodeURIComponent(packKey));
+    const decodedKey = safeDecode(packKey);
+    const packFile = decodedKey === null ? null : resolveOverride(decodedKey);
     if (packFile) return packResponse(packFile);
-    const pathname = rawPath;
-    const file = resolveFile(pathname) ?? path.join(OUT_DIR, "404.html");
-    const status = resolveFile(pathname) ? 200 : 404;
+    const resolved = resolveFile(rawPath);
+    const file = resolved ?? path.join(OUT_DIR, "404.html");
+    const status = resolved ? 200 : 404;
     const res = await net.fetch(pathToFileURL(file).toString());
     const type = MIME[path.extname(file).toLowerCase()] ?? "application/octet-stream";
     return new Response(res.body, {
@@ -414,6 +446,7 @@ ipcMain.handle("native-engine-start", (event) => {
     sender.removeListener("destroyed", onDestroyed);
   });
   proc.on("error", (e) => console.error("Native Engine:", e));
+  proc.stdin.on("error", () => {}); // Schreiben nach Engine-Ende (EPIPE) darf den Hauptprozess nicht beenden
   nativeEngines.set(id, { proc, sender, onDestroyed });
   sender.once("destroyed", onDestroyed);
   return id;
@@ -422,23 +455,30 @@ ipcMain.handle("native-engine-start", (event) => {
 ipcMain.on("native-engine-command", (_event, id, command) => {
   const engine = nativeEngines.get(id);
   if (!engine || typeof command !== "string" || /[\r\n]/.test(command)) return;
-  engine.proc.stdin.write(command + "\n");
+  if (engine.proc.stdin.writable) engine.proc.stdin.write(command + "\n");
 });
 
-const killNativeEngine = (id) => {
+// now: sofort töten (beim Beenden läuft ein Timer nicht mehr)
+const killNativeEngine = (id, now = false) => {
   const engine = nativeEngines.get(id);
   if (!engine) return;
   nativeEngines.delete(id);
   engine.sender.removeListener("destroyed", engine.onDestroyed);
   try {
-    engine.proc.stdin.write("quit\n");
+    if (engine.proc.stdin.writable) engine.proc.stdin.write("quit\n");
   } catch {
     /* schon beendet */
   }
-  setTimeout(() => engine.proc.kill(), 500);
+  if (now) return void engine.proc.kill();
+  const timer = setTimeout(() => engine.proc.kill(), 500);
+  engine.proc.once("exit", () => clearTimeout(timer));
+};
+/** Alle Engines einer Seite beenden (Reload/Navigation/Absturz: der Renderer kann sie nicht mehr selbst stoppen) */
+const killEnginesOf = (sender) => {
+  for (const [id, engine] of nativeEngines) if (engine.sender === sender) killNativeEngine(id);
 };
 ipcMain.on("native-engine-stop", (_event, id) => killNativeEngine(id));
-app.on("before-quit", () => [...nativeEngines.keys()].forEach(killNativeEngine));
+app.on("before-quit", () => [...nativeEngines.keys()].forEach((id) => killNativeEngine(id, true)));
 
 // ---------- Fenster ----------
 const TITLE_BAR_HEIGHT = 34;
@@ -629,6 +669,27 @@ powerMonitor.on("resume", () => {
   });
 });
 
+// Protokoll + Host vergleichen (URL.origin ist bei app:// "null"); startsWith ließe app://chesskit.evil durch
+const isInternalUrl = (url) => {
+  try {
+    const u = new URL(url);
+    const a = new URL(APP_ORIGIN);
+    return u.protocol === a.protocol && u.host === a.host;
+  } catch {
+    return false;
+  }
+};
+
+// Nur http(s) ans Betriebssystem: file:, ms-msdt:, UNC usw. wären ShellExecute
+const openExternalSafe = (url) => {
+  try {
+    const { protocol } = new URL(url);
+    if (protocol === "https:" || protocol === "http:") shell.openExternal(url);
+  } catch {
+    /* ungültige URL */
+  }
+};
+
 const createWindow = () => {
   mainWindow = new BrowserWindow({
     width: 1400,
@@ -653,13 +714,13 @@ const createWindow = () => {
 
   // Externe Links im normalen Browser öffnen
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (!url.startsWith(APP_ORIGIN)) shell.openExternal(url);
+    if (!isInternalUrl(url)) openExternalSafe(url);
     return { action: "deny" };
   });
   mainWindow.webContents.on("will-navigate", (event, url) => {
-    if (!url.startsWith(APP_ORIGIN)) {
+    if (!isInternalUrl(url)) {
       event.preventDefault();
-      shell.openExternal(url);
+      openExternalSafe(url);
     }
   });
 
@@ -688,7 +749,12 @@ const createWindow = () => {
   wc.on("did-start-navigation", (_e, _url, isInPlace, isMainFrame) => {
     if (isMainFrame && !isInPlace) releaseKeepAwake(wcId);
   });
-  wc.on("render-process-gone", () => releaseKeepAwake(wcId));
+  // Erst beim Seitenwechsel selbst: erfasst auch Engines, die die alte Seite noch während des Ladens gestartet hat
+  wc.on("did-navigate", () => killEnginesOf(wc));
+  wc.on("render-process-gone", () => {
+    releaseKeepAwake(wcId);
+    killEnginesOf(wc);
+  });
   mainWindow.on("closed", () => releaseKeepAwake(wcId));
   wc.on("did-finish-load", () => {
     reloadCount = 0;

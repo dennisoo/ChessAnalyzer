@@ -142,6 +142,8 @@ export const computeStats = ({
 
     // Bilanz/Eröffnungen nur aus gewerteten Partien
     if (g.rated === false) continue;
+    // "*" (unfinished/unknown) is neither a win nor a loss
+    if (g.result !== "1-0" && g.result !== "0-1" && g.result !== "1/2-1/2") continue;
 
     const outcome: keyof Record3 =
       g.result === "1/2-1/2"
@@ -154,7 +156,8 @@ export const computeStats = ({
     byColor[color][outcome]++;
     byColor[color].n++;
 
-    const rev = reviewed[id];
+    // reviewed may hold the other id of a dual-id game than analyzedById does
+    const rev = reviewed[id] ?? reviewed[historyGameKey(g, (k) => k in reviewed)];
     const acc = rev ? rev[color] : g.accuracies?.[color];
 
     const opening = getOpeningFromPgn(g.pgn);

@@ -48,6 +48,10 @@ export class UciEngine {
     | undefined = undefined;
   private multiPv = 3;
   private elo: number | undefined = undefined;
+  // Strength limit (UCI_LimitStrength / low Skill Level) set by a play-style call
+  private limited = false;
+  // Bumped on every stop so a superseded evaluatePositionWithUpdate does not run late
+  private evalGen = 0;
 
   private constructor(
     engineName: EngineName,
@@ -124,9 +128,10 @@ export class UciEngine {
     }
 
     await this.sendCommandsToEachWorker(
-      ["setoption name UCI_LimitStrength value true", "isready"],
+      ["setoption name UCI_LimitStrength value true", "setoption name Skill Level value 20", "isready"],
       "readyok"
     );
+    this.limited = true;
 
     await this.sendCommandsToEachWorker(
       [`setoption name UCI_Elo value ${elo}`, "isready"],
@@ -134,6 +139,17 @@ export class UciEngine {
     );
 
     this.elo = elo;
+  }
+
+  // Analysis must not inherit the strength limit of an earlier play call on this engine
+  private async setFullStrength() {
+    if (!this.limited) return;
+    await this.sendCommandsToEachWorker(
+      ["setoption name UCI_LimitStrength value false", "setoption name Skill Level value 20", "isready"],
+      "readyok"
+    );
+    this.limited = false;
+    this.elo = undefined;
   }
 
   public getIsReady(): boolean {
@@ -177,6 +193,7 @@ export class UciEngine {
   public async stopAllCurrentJobs(): Promise<void> {
     // Laufende evaluateGame-Aufrufe sofort beenden: ihre "go"-Jobs verlieren unten
     // den Listener und sehen nie ein bestmove (deshalb hing "Stopping…" ewig)
+    this.evalGen++;
     const aborts = this.abortListeners;
     this.abortListeners = [];
     for (const abort of aborts) abort(STOPPED_MESSAGE);
@@ -192,11 +209,10 @@ export class UciEngine {
       job.resolve([]);
     }
 
+    // sendCommandsToEachWorker already releases each worker; a second release double-dispatches queued jobs
     await this.sendCommandsToEachWorker(["stop", "isready"], "readyok");
-
-    for (const worker of this.workers) {
-      this.releaseWorker(worker);
-    }
+    // Extra workers of an aborted evaluateGame: only now, terminating one before its "readyok" would hang the line above
+    if (aborts.length && !this.abortListeners.length && !this.isShutDown) await this.setWorkersNb(1);
   }
 
   private async sendCommands(
@@ -319,6 +335,7 @@ export class UciEngine {
     try {
     setEvaluationProgress?.(1);
 
+    await this.setFullStrength();
     await this.setMultiPv(multiPv);
     await this.sendCommandsToEachWorker(["ucinewgame", "isready"], "readyok");
     await this.setWorkersNb(workersNb);
@@ -451,7 +468,10 @@ export class UciEngine {
 
     const lichessEvalPromise = getLichessEval(fen, multiPv);
 
-    await this.stopAllCurrentJobs();
+    const stopping = this.stopAllCurrentJobs();
+    const gen = this.evalGen; // before the await: a later stop during it must already count
+    await stopping;
+    await this.setFullStrength();
     await this.setMultiPv(multiPv);
 
     let lastUpdate = 0;
@@ -471,6 +491,8 @@ export class UciEngine {
     logMessageIfLocalhost(`Evaluating position: ${fen}`);
 
     const lichessEval = await lichessEvalPromise;
+    // Superseded or stopped meanwhile: report nothing for a stale position
+    if (gen !== this.evalGen) return { lines: [] };
     if (
       lichessEval.lines.length >= multiPv &&
       lichessEval.lines[0].depth >= depth
@@ -542,6 +564,7 @@ export class UciEngine {
         "readyok"
       );
       this.elo = undefined;
+      this.limited = false;
       this.multiPv = 1;
       const results = await this.sendCommands(
         [`position fen ${fen}`, `go movetime ${Math.max(30, Math.round(timeMs))}`],
@@ -565,6 +588,7 @@ export class UciEngine {
       "readyok"
     );
     this.elo = strong ? elo : undefined;
+    this.limited = true;
     this.multiPv = multiPv;
 
     const limit = strong

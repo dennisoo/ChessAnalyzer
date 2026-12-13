@@ -97,7 +97,7 @@ const summarize = (
     const cls = positions[ply]?.moveClassification;
     const phase: Phase = phases[i];
 
-    const mine = (ply % 2 === 1) === (color === "white");
+    const mine = move.color === (color === "white" ? "w" : "b");
     if (!mine) return;
     moves[phase]++;
     if (!cls) return;
@@ -132,24 +132,24 @@ export const loadAnalyzedGames = async (
   const me = username.toLowerCase();
   const db = await getGameDb();
 
-  const todo: { game: Game; color: "white" | "black"; key: string }[] = [];
+  const todo: { id: number; color: "white" | "black"; key: string }[] = [];
   const cache = readCache();
   const fresh: Record<string, AnalyzedGameSummary> = {};
   const result: AnalyzedGameSummary[] = [];
 
-  // Cursor statt getAll: die Analysen sind groß, so liegen nicht alle gleichzeitig im Speicher
-  let cursor = await db.transaction("games").store.openCursor();
+  // Die schlanke summaries-Store (ohne eval.positions); die volle Partie wird nur für Cache-Treffer-Lücken geladen
+  let cursor = await db.transaction("summaries").store.openCursor();
   while (cursor) {
     const game = cursor.value;
     const color = ownColor(game, ownAccounts(me));
-    if (game.eval?.positions?.length && color) {
+    if (game.eval && color) {
       const key = `${me}:${game.id}:${game.eval.settings?.date ?? ""}:${game.eval.settings?.depth ?? ""}:${game.eval.classificationVersion ?? ""}:${CLASSIFICATION_VERSION}:${ELO_SCALE}`;
       const hit = cache.entries[key];
       if (hit) {
         fresh[key] = hit;
         result.push(hit);
       } else {
-        todo.push({ game, color, key });
+        todo.push({ id: game.id, color, key });
       }
     }
     cursor = await cursor.continue();
@@ -157,8 +157,9 @@ export const loadAnalyzedGames = async (
 
   // In kleinen Portionen nachspielen, damit die Oberfläche flüssig bleibt
   for (let i = 0; i < todo.length; i++) {
-    const { game, color, key } = todo[i];
-    const s = summarize(game, color);
+    const { id, color, key } = todo[i];
+    const game = await db.get("games", id);
+    const s = game && summarize(game, color);
     if (s) {
       fresh[key] = s;
       result.push(s);

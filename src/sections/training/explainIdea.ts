@@ -5,7 +5,7 @@ import { uciMoveParams } from "@/lib/chess";
 import { detectMotif } from "@/sections/home/weaknesses/motifs";
 import type { Motif, Weakness } from "@/sections/home/weaknesses/types";
 import type { TrainingPosition } from "@/sections/home/weaknesses/mine";
-import { describeIdea } from "./ideaWords";
+import { describeIdea, forkTargetTypes } from "./ideaWords";
 import { cpFromWin, evalWord, fmtEval, View } from "./ideaRules";
 
 export const san = (fen: string, uci: string) => {
@@ -95,7 +95,7 @@ export function patternLine(fen: string, pv: string[], motif: Motif): string | u
   try {
     const g = new Chess(fen);
     const m = g.move(uciMoveParams(pv[0]));
-    const piece = `The ${NAME[m.piece]} on ${m.to}`;
+    const piece = `The ${NAME[m.promotion ?? m.piece]} on ${m.to}`;
     if (motif === "hangingPiece" && m.captured) return `Pattern: ${piece} takes a ${NAME[m.captured]} that nobody defended.`;
     if (motif !== "fork" && motif !== "pin" && motif !== "skewer") return undefined;
     // Same position with the mover to move again: what the landed piece attacks
@@ -103,8 +103,10 @@ export function patternLine(fen: string, pv: string[], motif: Motif): string | u
     parts[1] = parts[1] === "w" ? "b" : "w";
     parts[3] = "-";
     const t = new Chess(parts.join(" "), { skipValidation: true });
-    const hits = [...new Set(t.moves({ square: m.to, verbose: true }).filter((x) => x.captured).map((x) => `${NAME[x.captured!]} on ${x.to}`))];
-    const targets = hits; // a checked king shows up as a capture target too
+    // a checked king shows up as a capture target too; pawns and defended pieces that are not worth more than the attacker are no targets
+    const won = forkTargetTypes(g, m.to);
+    const hits = t.moves({ square: m.to, verbose: true }).filter((x) => x.captured && x.captured !== "p" && (motif !== "fork" || won.has(x.to)));
+    const targets = [...new Set(hits.map((x) => `${NAME[x.captured!]} on ${x.to}`))];
     if (!targets.length) return undefined;
     const tail = motif === "fork" ? " at once" : ", and what stands behind it on the same line is the real target";
     return `Pattern (${motif}): ${piece} attacks the ${list(targets)}${tail}.`;

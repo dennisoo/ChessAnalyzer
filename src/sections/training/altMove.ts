@@ -2,12 +2,46 @@ import { Chess } from "chess.js";
 import { getLineWinPercentage } from "@/lib/engine/helpers/winPercentage";
 import { uciMoveParams } from "@/lib/chess";
 import type { UciEngine } from "@/lib/engine/uciEngine";
+import type { LineEval } from "@/types/eval";
+
+/** Alternativen bis so viele Bauerneinheiten schlechter als der beste Zug */
+const TOLERANCE_CP = 30;
+/** A mate against the mover may be this many moves shorter than the best line's */
+const MATE_SLACK = 2;
+
+// Linien-cp/mate sind aus Weiß-Sicht gespeichert; "besser" für Schwarz = kleiner.
+export const sameEval = (best: LineEval, other: LineEval, whiteToMove: boolean): boolean => {
+  const s = whiteToMove ? 1 : -1;
+  if (other.mate !== undefined) {
+    const m = other.mate * s;
+    if (m > 0) return best.mate === undefined || best.mate * s > 0;
+    // being mated is only "the same" if the best line is mated too and not much sooner
+    return best.mate !== undefined && best.mate * s < 0 && -m >= -best.mate * s - MATE_SLACK;
+  }
+  if (best.mate !== undefined) return false;
+  if (best.cp === undefined || other.cp === undefined) return false;
+  const loss = whiteToMove ? best.cp - other.cp : other.cp - best.cp;
+  return loss <= TOLERANCE_CP;
+};
+
+export const getAcceptableMoves = (bestMove: string, lines: LineEval[], whiteToMove: boolean): string[] => {
+  const best = lines.find((l) => l.pv?.[0] === bestMove);
+  const out = [bestMove];
+  if (!best) return out;
+  for (const l of lines) {
+    const m = l.pv?.[0];
+    if (m && !out.includes(m) && sameEval(best, l, whiteToMove)) out.push(m);
+  }
+  return out;
+};
 
 // Partial credit is deliberately strict ("when in doubt, none"): all thresholds live here.
 /** Max win% the user's move may lose vs. the best move */
 export const ALT_MAX_LOSS = 2;
 /** Max win% gap best vs 2nd-best line, else the best move is (nearly) the only good one */
 export const ALT_MAX_GAP = 3;
+/** Max centipawns lost: win% is flat in won positions, so it alone lets a rook blunder through */
+export const ALT_MAX_CP = 150;
 const DEPTH = 12;
 const TIMEOUT_MS = 4000;
 
@@ -40,8 +74,10 @@ export async function isAcceptableAlternative(
     if (after.isGameOver()) return false;
     const a = await timeout(engine.evaluatePositionWithUpdate({ fen: after.fen(), depth: DEPTH, multiPv: 2 }));
     if (!a.lines[0]) return false;
-    // also covers hanging material / walking into mate (win% collapses)
-    return w1 - me(getLineWinPercentage(a.lines[0])) <= ALT_MAX_LOSS;
+    const al = a.lines[0];
+    // win% covers walking into mate; the cp cap covers hanging material in already decided positions
+    const cpLoss = al.mate === undefined && al.cp !== undefined && l1.cp !== undefined ? (white ? l1.cp - al.cp : al.cp - l1.cp) : 0;
+    return w1 - me(getLineWinPercentage(al)) <= ALT_MAX_LOSS && cpLoss <= ALT_MAX_CP;
   } catch {
     return false;
   }

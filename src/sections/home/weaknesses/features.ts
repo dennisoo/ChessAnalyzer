@@ -17,7 +17,7 @@ import { endgameTypeOf, structuresOf } from "./structure";
 import type { GameFeatures, MoveFeature, PieceType, TimeClass } from "./types";
 
 /** Bump when the extraction logic changes (part of the cache signature) */
-export const FEATURE_VERSION = 5;
+export const FEATURE_VERSION = 6;
 export const ERROR_LOSS = 8;
 const MISSED_OPP_LOSS = 15;
 const MISSED_OWN_LOSS = 10;
@@ -100,7 +100,7 @@ export const extractGameFeatures = (game: Game, color: "white" | "black"): GameF
 
     history.forEach((m, i) => {
       const ply = i + 1;
-      if ((ply % 2 === 1) !== white) return;
+      if ((m.color === "w") !== white) return; // not ply parity: custom FENs can start with Black
       const cls = positions[ply]?.moveClassification;
       const before = winOf(ply - 1, white);
       const after = winOf(ply, white);
@@ -111,7 +111,10 @@ export const extractGameFeatures = (game: Game, color: "white" | "black"): GameF
         exitBy = ply >= 2 && positions[ply - 1]?.moveClassification !== MoveClassification.Book ? "opp" : "me";
       }
       if (before === undefined || after === undefined) return;
-      const loss = Math.max(0, before - after);
+      // The engine's own best move or a forced move is never an error (search variance between the two evals)
+      const bestUci = positions[ply - 1].bestMove ?? positions[ply - 1].lines?.[0]?.pv?.[0];
+      const isBest = cls === MoveClassification.Forced || cls === MoveClassification.Best || bestUci === `${m.from}${m.to}${m.promotion ?? ""}`;
+      const loss = isBest ? 0 : Math.max(0, before - after);
       const prev = i > 0 ? history[i - 1] : undefined;
       const fenBefore = fens[ply - 1];
 
@@ -146,7 +149,6 @@ export const extractGameFeatures = (game: Game, color: "white" | "black"): GameF
       if (ls?.[0] && ls[1] && moverView(ls[0], white).win - moverView(ls[1], white).win >= CRITICAL_GAP) f.critical = true;
 
       if (loss >= ERROR_LOSS) {
-        const bestUci = positions[ply - 1].bestMove ?? positions[ply - 1].lines?.[0]?.pv?.[0];
         f.fen = fenBefore;
         f.san = m.san;
         f.bestSan = toSan(fenBefore, bestUci);

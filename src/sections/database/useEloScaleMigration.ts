@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
 import { Game } from "@/types/game";
 import { getGameDb, useGameDatabase } from "@/hooks/useGameDatabase";
+import { pgnStartsWithBlack } from "@/lib/chess";
 import { GameEval } from "@/types/eval";
 import { ELO_SCALE, computeEstimatedElo } from "@/lib/engine/helpers/estimateElo";
 import { isEvalNewer } from "@/lib/engine/helpers/evalVersion";
@@ -47,10 +48,13 @@ export const useEloScaleMigration = (
 
     (async () => {
       const updated = new Map<number, GameEval>();
+      const blackFirst = new Set<number>();
       let pending: [number, GameEval][] = [];
       const flush = async (last: boolean) => {
         // Nur der letzte Chunk lädt die Liste neu (einmal statt pro Partie)
-        await setGameEvals(pending, { refresh: last });
+        const written = new Set(await setGameEvals(pending, { refresh: last }));
+        // Nur geschriebene Analysen anpassen: eine inzwischen neuere in der DB bleibt maßgeblich
+        for (const [id, ev] of pending) if (written.has(id)) updated.set(id, ev);
         pending = [];
         if (!last) await yieldToUi();
       };
@@ -64,16 +68,17 @@ export const useEloScaleMigration = (
             gameEval.positions,
             g.white.rating,
             g.black.rating,
-            getRatingSource(g.site)
+            getRatingSource(g.site),
+            pgnStartsWithBlack(g.pgn)
           );
           if (estimatedElo) gameEval = { ...gameEval, estimatedElo };
         }
         if (gameEval === g.eval) continue;
         pending.push([g.id, gameEval]);
-        updated.set(g.id, gameEval);
+        if (pgnStartsWithBlack(g.pgn)) blackFirst.add(g.id);
         if (pending.length >= CHUNK) await flush(false);
       }
-      if (!updated.size) return;
+      if (!updated.size && !pending.length) return;
       await flush(true);
 
       setReviewed((prev) => {
@@ -81,7 +86,7 @@ export const useEloScaleMigration = (
         for (const [key, entry] of Object.entries(prev)) {
           const gameEval = entry.dbId !== undefined ? updated.get(entry.dbId) : undefined;
           if (!gameEval) continue;
-          const summary = summarizeGameEval(gameEval);
+          const summary = summarizeGameEval(gameEval, {}, blackFirst.has(entry.dbId!));
           next[key] = {
             ...entry,
             white: summary.white,
@@ -153,13 +158,17 @@ export const useRestoreReviewedGames = (games: Game[]) => {
           if (existing && (existing.dbId !== undefined || !isEvalNewer(g.eval, existing))) {
             continue;
           }
-          next[id] = summarizeGameEval(g.eval!, {
-            dbId: g.id,
-            endTime: existing?.endTime ?? getEndTime(g.pgn),
-            whiteName: g.white.name,
-            blackName: g.black.name,
-            reviewedAt: existing?.reviewedAt ?? (Date.parse(g.eval!.settings?.date ?? "") || Date.now()),
-          });
+          next[id] = summarizeGameEval(
+            g.eval!,
+            {
+              dbId: g.id,
+              endTime: existing?.endTime ?? getEndTime(g.pgn),
+              whiteName: g.white.name,
+              blackName: g.black.name,
+              reviewedAt: existing?.reviewedAt ?? (Date.parse(g.eval!.settings?.date ?? "") || Date.now()),
+            },
+            pgnStartsWithBlack(g.pgn)
+          );
           changed = true;
         }
         return changed ? next : prev;

@@ -41,12 +41,12 @@ export function causeOf({ fen, san, reply = [], oppMate, missed }: CauseInput): 
     const start = material(g, me);
     const m = g.move(san);
     const after = g.fen();
-    // Material for the user over the move + 3 plies of the reply line (ends after the opponent's move)
+    // Material for the user over the move + 4 plies of the reply line (an even horizon ends after the user's recapture)
     let net = 0;
     let r0: Move | undefined;
     try {
       const t = new Chess(after);
-      reply.slice(0, 3).forEach((u, i) => {
+      reply.slice(0, 4).forEach((u, i) => {
         const x = play(t, u);
         if (i === 0) r0 = x;
       });
@@ -56,7 +56,8 @@ export function causeOf({ fen, san, reply = [], oppMate, missed }: CauseInput): 
     }
     const mated = oppMate !== undefined && oppMate > 0;
 
-    if (r0?.captured && net < 0) {
+    // a mate in 1 that happens to capture is still the mate, not "a threat" or "hanging"
+    if (r0?.captured && net < 0 && !(mated && oppMate === 1 && !m.captured)) {
       const s = r0.to as Square;
       const before = new Chess(fen);
       const victim = before.get(s);
@@ -78,9 +79,12 @@ export function causeOf({ fen, san, reply = [], oppMate, missed }: CauseInput): 
     if (m.san.includes("+") && net <= -2) return "unsoundSac";
     if (m.captured && (net < 0 || (mated && oppMate! <= 5))) return "greedy";
     if (mated) return "allowedMate";
-    // No material changes hands in the first 4 plies of the reply line
+    // No material changes hands (no capture or promotion) in the first 4 plies of the reply line
     const q = new Chess(after);
-    const quiet = reply.slice(0, 4).every((u) => !play(q, u).captured);
+    const quiet = reply.slice(0, 4).every((u) => {
+      const x = play(q, u);
+      return !x.captured && !x.promotion;
+    });
     if (quiet && reply.length > 0) return "quiet";
     return "other";
   } catch {

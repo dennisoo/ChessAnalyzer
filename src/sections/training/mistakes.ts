@@ -3,6 +3,7 @@
 
 import { getGameDb } from "@/hooks/useGameDatabase";
 import { useAtomValue } from "jotai";
+import { useAnalysesSig } from "@/hooks/useAnalysesSig";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isLegalPosition, uciMoveParams } from "@/lib/chess";
 import { mainAccountAtom, ownAccounts, ownColor } from "@/sections/mainAccount/states";
@@ -10,8 +11,8 @@ import { Chess } from "chess.js";
 import { openDB, IDBPDatabase } from "idb";
 import { CLASSIFICATION_VERSION } from "@/lib/engine/helpers/classificationVersion";
 import { Game } from "@/types/game";
-import { LineEval } from "@/types/eval";
 import { MoveClassification } from "@/types/enums";
+import { getAcceptableMoves } from "./altMove";
 import {
   isClassificationOutdated,
   upgradeGameEval,
@@ -40,33 +41,6 @@ const BAD = [
   MoveClassification.Blunder,
   MoveClassification.Miss,
 ];
-/** Alternativen bis so viele Bauerneinheiten schlechter als der beste Zug */
-const TOLERANCE_CP = 30;
-
-// Linien-cp/mate sind aus Weiß-Sicht gespeichert; "besser" für Schwarz = kleiner.
-const sameEval = (best: LineEval, other: LineEval, whiteToMove: boolean): boolean => {
-  if (best.mate !== undefined) {
-    return other.mate !== undefined && Math.sign(other.mate) === Math.sign(best.mate);
-  }
-  if (best.cp === undefined || other.cp === undefined) return false;
-  const loss = whiteToMove ? best.cp - other.cp : other.cp - best.cp;
-  return loss <= TOLERANCE_CP;
-};
-
-export const getAcceptableMoves = (
-  bestMove: string,
-  lines: LineEval[],
-  whiteToMove: boolean
-): string[] => {
-  const best = lines.find((l) => l.pv?.[0] === bestMove);
-  const out = [bestMove];
-  if (!best) return out;
-  for (const l of lines) {
-    const m = l.pv?.[0];
-    if (m && !out.includes(m) && sameEval(best, l, whiteToMove)) out.push(m);
-  }
-  return out;
-};
 
 /** Datum aus PGN-Headern (Date + EndTime/UTCTime), sonst game.date, sonst 0 */
 export const getGameTime = (game: Game): number => {
@@ -98,7 +72,7 @@ const extract = (game: Game, color: "white" | "black"): MistakeItem[] => {
 
   chess.history({ verbose: true }).forEach((move, i) => {
     const ply = i + 1;
-    if ((ply % 2 === 1) !== (color === "white")) return;
+    if ((move.color === "w") !== (color === "white")) return; // not ply parity: custom FENs can start with Black
     const cls = positions[ply]?.moveClassification;
     if (!cls || !BAD.includes(cls)) return;
     const prev = positions[ply - 1];
@@ -135,7 +109,7 @@ const isMistakeValid = (m: MistakeItem): boolean => {
 };
 
 // Persistenter Cache pro Partie; MISTAKES_CACHE_VERSION erhöhen, wenn extract() sich ändert
-const MISTAKES_CACHE_VERSION = 2;
+const MISTAKES_CACHE_VERSION = 3;
 const CACHE_STORE = "mistakes";
 interface CacheEntry {
   sig: string;
@@ -146,6 +120,8 @@ const openCacheDb = () =>
     upgrade(db) {
       db.createObjectStore(CACHE_STORE);
     },
+    // a backup restore deletes this DB: do not keep it blocked
+    blocking: (_c, _b, e) => (e.target as IDBDatabase).close(),
   });
 
 const byNewest = (a: MistakeItem, b: MistakeItem) =>
@@ -184,57 +160,68 @@ export const loadMistakes = async (
     cache = undefined;
   }
 
-  const items: MistakeItem[] = [];
-  const fresh: [number, CacheEntry][] = [];
-  let computed = 0;
-  const save = async (stale?: Set<number>) => {
-    if (!cache) return;
-    try {
-      const tx = cache.transaction(CACHE_STORE, "readwrite");
-      if (stale) for (const k of cached.keys()) if (!stale.has(k)) tx.store.delete(k);
-      for (const [id, e] of fresh.splice(0)) tx.store.put(e, id);
-      await tx.done;
-    } catch {
-      /* Cache ist optional */
-    }
-  };
+  try {
+    const items: MistakeItem[] = [];
+    const fresh: [number, CacheEntry][] = [];
+    let computed = 0;
+    const save = async (stale?: Set<number>) => {
+      if (!cache) return;
+      try {
+        const tx = cache.transaction(CACHE_STORE, "readwrite");
+        if (stale) for (const k of cached.keys()) if (!stale.has(k)) tx.store.delete(k);
+        for (const [id, e] of fresh.splice(0)) tx.store.put(e, id);
+        await tx.done;
+      } catch {
+        /* Cache ist optional */
+      }
+    };
 
-  todo.sort((a, b) => b.id - a.id); // neueste zuerst: erste Aufgabe früh da
-  let emitted = 0;
-  for (const t of todo) {
-    const hit = cached.get(t.id);
-    if (hit?.sig === t.sig) {
-      items.push(...hit.items);
-      continue;
+    todo.sort((a, b) => b.id - a.id); // neueste zuerst: erste Aufgabe früh da
+    let emitted = 0;
+    for (const t of todo) {
+      const hit = cached.get(t.id);
+      if (hit?.sig === t.sig) {
+        items.push(...hit.items);
+        continue;
+      }
+      const game = await db.get("games", t.id);
+      const mine = game ? extract(game, t.color) : [];
+      items.push(...mine);
+      fresh.push([t.id, { sig: t.sig, items: mine }]);
+      computed++;
+      await new Promise((r) => setTimeout(r, 0)); // UI nie am Stück blockieren
+      // Zwischenstand: sobald die erste Aufgabe da ist, dann alle 50 Partien
+      if (items.length && (!emitted || computed % 50 === 0)) {
+        emitted++;
+        onPartial?.([...items].sort(byNewest));
+        await save();
+      }
     }
-    const game = await db.get("games", t.id);
-    const mine = game ? extract(game, t.color) : [];
-    items.push(...mine);
-    fresh.push([t.id, { sig: t.sig, items: mine }]);
-    computed++;
-    await new Promise((r) => setTimeout(r, 0)); // UI nie am Stück blockieren
-    // Zwischenstand: sobald die erste Aufgabe da ist, dann alle 50 Partien
-    if (items.length && (!emitted || computed % 50 === 0)) {
-      emitted++;
-      onPartial?.([...items].sort(byNewest));
-      await save();
-    }
+
+    await save(new Set(todo.map((t) => t.id)));
+    return items.sort(byNewest);
+  } finally {
+    cache?.close();
   }
-
-  await save(new Set(todo.map((t) => t.id)));
-  return items.sort(byNewest);
 };
 
 /** Geteilte Query (Übersicht + Modus) */
 export const useMistakes = () => {
   const account = useAtomValue(mainAccountAtom).trim();
   const qc = useQueryClient();
-  const queryKey = ["trainingMistakes", account.toLowerCase()];
+  const sig = useAnalysesSig(); // new or deleted analyses refresh the list
+  const accountKey = ["trainingMistakes", account.toLowerCase()];
+  const queryKey = [...accountKey, sig];
   const query = useQuery({
     queryKey,
-    queryFn: () => loadMistakes(account, (items) => qc.setQueryData(queryKey, items)),
+    queryFn: () => {
+      // Partial lists only on the first load: on a refresh they would drop the position being solved
+      const refresh = qc.getQueriesData({ queryKey: accountKey }).some(([, data]) => data);
+      return loadMistakes(account, refresh ? undefined : (items) => qc.setQueryData(queryKey, items));
+    },
     enabled: !!account,
     staleTime: Infinity,
+    placeholderData: (prev, prevQuery) => (prevQuery?.queryKey[1] === accountKey[1] ? prev : undefined),
   });
   return { account, ...query };
 };

@@ -90,6 +90,14 @@ const getGameTimeControl = (game: ChessComGame): string | undefined => {
   const rawTimeControl = game.time_control;
   if (!rawTimeControl) return undefined;
 
+  // Daily games: "1/86400" = one move per 86400 s
+  const daySeconds = Number(rawTimeControl.split("/")[1]);
+  if (rawTimeControl.includes("/")) {
+    if (!daySeconds) return undefined;
+    const days = Math.round(daySeconds / 86400);
+    return `${days} day${days === 1 ? "" : "s"}`;
+  }
+
   const [firstPart, secondPart] = rawTimeControl.split("+");
   if (!firstPart) return undefined;
 

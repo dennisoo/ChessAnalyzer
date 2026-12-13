@@ -87,6 +87,8 @@ export function gamesNeeded(b: Baseline): number {
 /** One-sided test, positive z = lower (better) after. Two proportions for rate/score, Poisson rates for events. */
 export function zScore(before: Baseline, after: Baseline): number {
   if (before.kind === "events") {
+    // no games on one side: nothing to compare (a missing after would otherwise look like zero events)
+    if (!before.g || !after.g) return 0;
     const l0 = before.g ? before.k / before.g : 0;
     const l1 = after.g ? after.k / after.g : 0;
     const v = (before.g ? l0 / before.g : 0) + (after.g ? l1 / after.g : 0);

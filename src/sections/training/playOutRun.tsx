@@ -151,16 +151,24 @@ export function usePlayOut({ fen, pv, alt, userMoves, rule, fullPlayOut, preview
     setPhase("checking");
     (async () => {
       try {
-        const [before, after] = [await evalLines(mv.before), await evalLines(mv.after)];
+        // The engine only sees the FEN: repetition / stalemate / 50-move draws are graded as a draw here
+        const drawn = game.isDraw();
+        const before = await evalLines(mv.before);
+        const after = drawn ? [{ pv: [], depth: 0, multiPv: 1, cp: 0 }] : await evalLines(mv.after);
         if (id !== run.current) return;
         if (!before[0] || !after[0]) throw new Error("no eval");
         solution.current = before[0].pv[0];
         onPv.current = false;
-        if (before[0].pv[0] === mv.lan) return accept("best");
+        if (!drawn && before[0].pv[0] === mv.lan) return accept("best");
         // Play-out: any move that keeps the advantage counts in full; the strict rule is only for the key move
         const [b, a] = [moverView(before[0], white), moverView(after[0], white)];
         if ((rule === "win" ? keepsWin : keepsEdge)(b, a)) return accept("best", `Good, that keeps it at ${evView(a)}. The engine's choice was ${san(mv.before, before[0].pv[0])} (${evView(b)}).`);
-        reject(`That drops it from ${evView(b)} to ${evView(a)}.`, after[0]);
+        reject(
+          drawn
+            ? `That is a draw by ${game.isStalemate() ? "stalemate" : game.isThreefoldRepetition() ? "repetition" : "the rules"}, not ${evView(b)}.`
+            : `That drops it from ${evView(b)} to ${evView(a)}.`,
+          after[0]
+        );
       } catch {
         if (id === run.current) {
           setPhase("play");
@@ -235,6 +243,17 @@ export function usePlayOut({ fen, pv, alt, userMoves, rule, fullPlayOut, preview
         if (cancelled) return;
         setPosition({});
         playMove({ ...uciMoveParams(move), opponent: true });
+        // The reply may end the game: nothing left to play, so finish instead of freezing on "play"
+        const over = (() => {
+          try {
+            const g = new Chess(fenNow);
+            g.move(uciMoveParams(move));
+            return g.isGameOver();
+          } catch {
+            return false;
+          }
+        })();
+        if (over) return finish(grades);
         setPhase("play");
       }, 450);
     })();

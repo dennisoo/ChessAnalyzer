@@ -9,7 +9,8 @@ export const computeEstimatedElo = (
   /** Game set up with Black to move: position 1 follows a Black move */
   blackFirst = false
 ): EstimatedElo | undefined => {
-  if (positions.length < 2) {
+  // Under 2 plies one side has no move (its average CPL would be 0/0)
+  if (positions.length < 3) {
     return undefined;
   }
 

@@ -118,13 +118,16 @@ export default function LoadGame() {
   }, [gameFromUrl, lichessGameId, orientationParam, resetAndSetGamePgn]);
 
   useEffect(() => {
-    const eventHandler = (event: MessageEvent) => {
+    const eventHandler = async (event: MessageEvent) => {
       try {
         if (!event?.data?.pgn) return;
         const { pgn, orientation } = event.data as {
           pgn: string;
           orientation?: "white" | "black";
         };
+        // Leave ?gameId/?pgn: otherwise gameFromUrl keeps pointing at the previous game (and would reload it)
+        if (Object.keys(router.query).length)
+          await router.replace({ query: {}, pathname: router.pathname }, undefined, { shallow: true, scroll: false });
         resetAndSetGamePgn(pgn, orientation !== "black");
       } catch (error) {
         console.error("Error processing message event:", error);
@@ -135,7 +138,7 @@ export default function LoadGame() {
     return () => {
       window.removeEventListener("message", eventHandler);
     };
-  }, [resetAndSetGamePgn]);
+  }, [resetAndSetGamePgn, router]);
 
   const isGameLoaded =
     gameFromUrl !== undefined ||

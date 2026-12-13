@@ -10,8 +10,9 @@ import {
   reanalyzeRequestAtom,
   savedEvalsAtom,
 } from "../states";
-import { useAtom, useAtomValue, useSetAtom } from "jotai";
-import { getEvaluateGameParams } from "@/lib/chess";
+import { useAtom, useAtomValue, useSetAtom, useStore } from "jotai";
+import { Chess } from "chess.js";
+import { getEvaluateGameParams, pgnStartsWithBlack } from "@/lib/chess";
 import { useGameDatabase } from "@/hooks/useGameDatabase";
 
 import { useEngine } from "@/hooks/useEngine";
@@ -29,7 +30,20 @@ import {
   upsertReviewed,
 } from "@/lib/reviewedGames";
 
+/** Same start position and moves (gameAtom may get a new Chess instance for the same game) */
+const fensOf = (g: Chess) => getEvaluateGameParams(g).fens.join("|");
+const pgnMatches = (pgn: string, g: Chess) => {
+  try {
+    const c = new Chess();
+    c.loadPgn(pgn);
+    return fensOf(c) === fensOf(g);
+  } catch {
+    return false;
+  }
+};
+
 export default function AnalyzeButton() {
+  const store = useStore();
   const engineName = useAtomValue(engineNameAtom);
   const engine = useEngine(engineName);
   useCurrentPosition(engine);
@@ -86,22 +100,26 @@ export default function AnalyzeButton() {
       return;
     }
 
-    setEval(newGameEval);
     setEvaluationProgress(0);
+    // The user may have loaded another game meanwhile: its analysis must not land on the new one
+    const stillSame = fensOf(store.get(gameAtom)) === fensOf(game);
+    if (stillSame) setEval(newGameEval);
 
     // Auto-Analyse: Regel Version > Tiefe > Zeitpunkt (flachere ersetzt keine tiefere);
     // manuell (`manual`) ersetzt immer. Externe Partien ohne DB-Eintrag (?pgn=) werden
     // auch gespeichert, damit Home und das geöffnete Analyse dieselbe Analyse zeigen.
     const ccId = getChessComGameIdFromPgn(game.pgn());
     try {
-      const dbId = gameFromUrl?.id ?? (ccId ? await addGame(game) : undefined);
+      // gameFromUrl may already (or still) be another game: use it only if it is the analyzed one
+      const urlRow = gameFromUrl && pgnMatches(gameFromUrl.pgn, game) ? gameFromUrl : undefined;
+      const dbId = urlRow?.id ?? (ccId ? await addGame(game) : undefined);
       if (dbId !== undefined && (await setGameEval(dbId, newGameEval, { force: manual })) && ccId) {
         const headers = game.getHeaders();
-        const summary = summarizeGameEval(newGameEval, {
-          dbId,
-          whiteName: headers.White,
-          blackName: headers.Black,
-        });
+        const summary = summarizeGameEval(
+          newGameEval,
+          { dbId, whiteName: headers.White, blackName: headers.Black },
+          pgnStartsWithBlack(game.pgn())
+        );
         setReviewed((prev) => upsertReviewed(prev, ccId, summary, manual));
       }
     } catch (e) {
@@ -126,6 +144,7 @@ export default function AnalyzeButton() {
     evaluationProgress,
     setEvaluationProgress,
     setEval,
+    store,
     gameFromUrl,
     setGameEval,
     addGame,

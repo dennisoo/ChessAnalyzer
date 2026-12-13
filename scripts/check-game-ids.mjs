@@ -64,6 +64,12 @@ const row = (id, p) => ({ id, pgn: p, white: {}, black: {} });
 assert.deepEqual(dedupeGames([row(1, oldRow), row(2, newPgn)]).remove, [2]);
 assert.deepEqual(dedupeGames([row(1, oldRow), row(2, newPgn), row(3, pgn(`https://www.chess.com/game/live/${U3}`))]).remove, []);
 
+// A Lichess row sharing the sig must not swallow the numeric+UUID Chess.com pair (anchor is a cc: row)
+assert.deepEqual(
+  dedupeGames([row(1, pgn("https://lichess.org/abcdefgh")), row(2, oldRow), row(3, newPgn)]).remove,
+  [3]
+);
+
 // More URL forms: old "/live/game/<id>", localized with region, uppercase host, query string
 assert.equal(chessComId("https://www.chess.com/live/game/123456"), "123456");
 assert.equal(chessComId(`https://www.chess.com/pt-br/game/live/${U2}?tab=review`), U2);

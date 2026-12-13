@@ -39,8 +39,11 @@ export function refutationText(fenAfter: string, wrongSan: string, pv: string[],
   let text: string;
   if (you.mate !== undefined && you.mate < 0)
     text = g.isCheckmate() ? `${head(true)} plays ${reply.san}, checkmate.` : `${head(true)} plays ${reply.san} and mates in ${-you.mate}.`;
+  else if (you.mate !== undefined)
+    text = `${head(false)} answers ${reply.san}: you still mate in ${you.mate}.`;
   else {
-    const gain = materialGain(fenAfter, pv);
+    // A one-move line ends before the recapture, so it says nothing about material
+    const gain = pv.length >= 2 ? materialGain(fenAfter, pv) : 0;
     text =
       gain >= 1
         ? `${head(true)} plays ${reply.san} and wins ${MAT_WORD(gain)} (${fmtEval(you.cp)}).`
@@ -50,10 +53,16 @@ export function refutationText(fenAfter: string, wrongSan: string, pv: string[],
 }
 
 let shared: Promise<UciEngine> | undefined;
+// Engine process is ~150-200 MB: stop it once no request has run for a minute
+const IDLE_MS = 60_000;
+let busy = 0;
+let idleTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** Best reply to the wrong move, or undefined (no desktop engine, game over, slow engine): callers then just take the move back */
 export async function findRefutation(fenAfter: string, wrongSan: string, ms = 300): Promise<Refutation | undefined> {
   if (!StockfishNative.isSupported() || new Chess(fenAfter).isGameOver()) return undefined;
+  busy++;
+  clearTimeout(idleTimer);
   try {
     // only a failed start is retried later; a slow search keeps the (single) engine process
     shared ??= StockfishNative.create().catch((e) => {
@@ -70,5 +79,12 @@ export async function findRefutation(fenAfter: string, wrongSan: string, ms = 30
     return refutationText(fenAfter, wrongSan, line.pv?.[0] === move ? line.pv : [move], line);
   } catch {
     return undefined;
+  } finally {
+    if (--busy === 0)
+      idleTimer = setTimeout(() => {
+        const idle = shared;
+        shared = undefined;
+        idle?.then((e) => e.shutdown()).catch(() => undefined);
+      }, IDLE_MS);
   }
 }

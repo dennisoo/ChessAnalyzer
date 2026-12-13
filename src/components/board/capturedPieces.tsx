@@ -39,11 +39,15 @@ export default function CapturedPieces({ fen, color }: Props) {
 
   const groups = useMemo(() => {
     const placement = fen.split(" ")[0];
-    return ORDER.flatMap((piece) => {
+    const count = (piece: string) => {
       const symbol = capturedColor === "w" ? piece.toUpperCase() : piece;
-      const left = placement.split("").filter((c) => c === symbol).length;
-      // Umwandlungen können mehr Figuren als am Start ergeben -> nicht negativ
-      const captured = Math.min(Math.max(START_COUNTS[piece] - left, 0), START_COUNTS[piece]);
+      return placement.split("").filter((c) => c === symbol).length;
+    };
+    // Pieces beyond the start count are promoted pawns: those pawns are gone but not captured
+    const promoted = ORDER.slice(1).reduce((s, piece) => s + Math.max(count(piece) - START_COUNTS[piece], 0), 0);
+    return ORDER.flatMap((piece) => {
+      const missing = START_COUNTS[piece] - count(piece) - (piece === "p" ? promoted : 0);
+      const captured = Math.min(Math.max(missing, 0), START_COUNTS[piece]);
       return captured > 0 ? [`${capturedColor}-${captured}-${piece}`] : [];
     });
   }, [fen, capturedColor]);

@@ -49,4 +49,27 @@ assert.equal(startsWithBlack(g), true);
 assert.equal(startsWithBlack(new Chess()), false);
 const elo = computeEstimatedElo(positions, 1500, 1500, "chesscom", true);
 assert.ok(elo.black < elo.white, `black-first Elo sides swapped: ${JSON.stringify(elo)}`);
+// 0-move game: no crash, empty params (callers check fens.length)
+assert.deepEqual(getEvaluateGameParams(new Chess()), { fens: [], uciMoves: [] });
+// 1-ply game: the side without a move gets no NaN rating (no estimate at all)
+assert.equal(computeEstimatedElo([{ lines: [L(0)] }, { lines: [L(20)] }], 1500, 1500), undefined);
+assert.equal(computeEstimatedElo([{ lines: [L(0)] }, { lines: [L(20)] }], 1500, 1500, "chesscom", true), undefined);
+// Fifty-move draw gets Result/Termination like the other draws (not when it is mate)
+const { setGameHeaders } = await import("../src/lib/chess.ts");
+const fifty = new Chess("4k3/8/8/8/8/8/R7/4K3 w - - 100 80");
+assert.equal(setGameHeaders(fifty).getHeaders().Result, "1/2-1/2");
+assert.match(fifty.getHeaders().Termination, /fifty/);
+const went = new Chess("4k3/8/8/8/8/8/R7/4K3 w - - 100 80"); went.setHeader("Result", "0-1");
+assert.equal(setGameHeaders(went).getHeaders().Result, "0-1", "recorded result of a game that went on stays");
+const mated = new Chess("7k/6Q1/6K1/8/8/8/8/8 b - - 100 80");
+assert.equal(setGameHeaders(mated).getHeaders().Result, "1-0");
+// Summary counts follow the colour of the move, also for a Black-first game
+const { summarizeGameEval } = await import("../src/lib/reviewedGames.ts");
+const ev = { accuracy: { white: 90, black: 80 }, settings: {}, positions: [{ lines: [] }, { lines: [], moveClassification: "blunder" }, { lines: [], moveClassification: "best" }] };
+assert.deepEqual(summarizeGameEval(ev).countsWhite, { blunder: 1 });
+assert.deepEqual(summarizeGameEval(ev, {}, true).countsBlack, { blunder: 1 });
+assert.deepEqual(summarizeGameEval(ev, {}, true).countsWhite, { best: 1 });
+const { pgnStartsWithBlack } = await import("../src/lib/chess.ts");
+assert.equal(pgnStartsWithBlack('[FEN "4k3/8/8/8/8/8/4P3/4K2R b - - 0 1"]\n\n1... Kd8'), true);
+assert.equal(pgnStartsWithBlack('[FEN "4k3/8/8/8/8/8/4P3/4K2R w - - 0 1"]\n\n1. Rh8+'), false);
 console.log("analysis logic ok");
